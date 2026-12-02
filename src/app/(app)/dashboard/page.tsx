@@ -12,6 +12,7 @@ import { requireWorkspace } from "@/lib/workspace";
 import { isLocalDevMode } from "@/lib/dev-mode";
 import { localListRules, localListStatements } from "@/lib/local-store";
 import { PdfUploadDropzone } from "@/components/PdfUploadDropzone";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { formatCurrency, formatPeriod } from "@/lib/format";
 import type { Statement } from "@/types/database";
 
@@ -192,13 +193,11 @@ export default async function DashboardPage() {
                     >
                       Review
                     </Link>
-                    <a
-                      href={`/api/statements/${stmt.id}/export`}
-                      className="inline-flex items-center justify-center gap-1 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 rounded-full hover:bg-emerald-100"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Excel
-                    </a>
+                    <ExportExcelButton
+                      statementId={stmt.id}
+                      label="Excel"
+                      variant="pill"
+                    />
                   </div>
                 </div>
               ))}
@@ -268,13 +267,11 @@ export default async function DashboardPage() {
                             >
                               Review
                             </Link>
-                            <a
-                              href={`/api/statements/${stmt.id}/export`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-800 rounded-md hover:bg-emerald-100"
-                            >
-                              <Download className="w-3 h-3" />
-                              Excel
-                            </a>
+                            <ExportExcelButton
+                              statementId={stmt.id}
+                              label="Excel"
+                              variant="compact"
+                            />
                           </div>
                         </td>
                       </tr>

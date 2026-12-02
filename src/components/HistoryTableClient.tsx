@@ -13,6 +13,7 @@ import {
 import type { Statement } from "@/types/database";
 import { formatCurrency, formatPeriod } from "@/lib/format";
 import { deleteStatementAction } from "@/app/actions/statements";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
 
 interface HistoryTableClientProps {
   initialStatements: Statement[];
@@ -122,13 +123,12 @@ export function HistoryTableClient({
                   <ExternalLink className="w-3 h-3" />
                   Review
                 </Link>
-                <a
-                  href={`/api/statements/${stmt.id}/export`}
-                  className="flex-1 inline-flex items-center justify-center gap-1 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 rounded-full hover:bg-emerald-100"
-                >
-                  <Download className="w-3 h-3" />
-                  Excel
-                </a>
+                <ExportExcelButton
+                  statementId={stmt.id}
+                  label="Excel"
+                  variant="pill"
+                  className="flex-1"
+                />
                 <button
                   type="button"
                   disabled={deletingId === stmt.id}
@@ -232,13 +232,11 @@ export function HistoryTableClient({
                           <ExternalLink className="w-3 h-3" />
                           Review
                         </Link>
-                        <a
-                          href={`/api/statements/${stmt.id}/export`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-800 rounded-md hover:bg-emerald-100"
-                        >
-                          <Download className="w-3 h-3" />
-                          Excel
-                        </a>
+                        <ExportExcelButton
+                          statementId={stmt.id}
+                          label="Excel"
+                          variant="compact"
+                        />
                         <button
                           type="button"
                           disabled={deletingId === stmt.id}

@@ -28,6 +28,7 @@ import {
   saveRuleFromTransactionAction,
   updateTransactionAction,
 } from "@/app/actions/statements";
+import { ExportExcelButton } from "@/components/ExportExcelButton";
 
 interface StatementReviewClientProps {
   statement: Statement;
@@ -269,13 +270,7 @@ export function StatementReviewClient({
         </div>
 
         <div className="flex items-center gap-3">
-          <a
-            href={`/api/statements/${statement.id}/export`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors shadow-sm"
-          >
-            <Download className="w-4 h-4" />
-            Export ke Excel (.xlsx)
-          </a>
+          <ExportExcelButton statementId={statement.id} variant="primary" />
         </div>
       </div>
 

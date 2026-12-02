@@ -25,6 +25,8 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
   const [defaultNote, setDefaultNote] = useState("");
   const [priority, setPriority] = useState(10);
   const [creating, setCreating] = useState(false);
+  const [savingEditId, setSavingEditId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -72,14 +74,16 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
   }
 
   async function saveEdit(id: string) {
-    if (!editDraft) return;
+    if (!editDraft || savingEditId) return;
     setError(null);
+    setSavingEditId(id);
     const res = await updateRuleAction(id, {
       keyword: editDraft.keyword,
       account_classification: editDraft.account_classification,
       default_note: editDraft.default_note || null,
       priority: editDraft.priority,
     });
+    setSavingEditId(null);
 
     if (res.error || !res.rule) {
       setError(res.error ?? "Gagal memperbarui aturan.");
@@ -96,9 +100,12 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
   }
 
   async function handleDelete(id: string) {
+    if (deletingId) return;
     if (!confirm("Hapus aturan klasifikasi ini?")) return;
     setError(null);
+    setDeletingId(id);
     const res = await deleteRuleAction(id);
+    setDeletingId(null);
     if (res.error) {
       setError(res.error);
       return;
@@ -278,10 +285,14 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
                       </button>
                       <button
                         type="button"
+                        disabled={savingEditId === rule.id}
                         onClick={() => void saveEdit(rule.id)}
-                        className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-full"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 disabled:opacity-60 rounded-full"
                       >
-                        Simpan
+                        {savingEditId === rule.id && (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        )}
+                        {savingEditId === rule.id ? "Menyimpan..." : "Simpan"}
                       </button>
                     </div>
                   </div>
@@ -316,10 +327,15 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
                         </button>
                         <button
                           type="button"
+                          disabled={deletingId === rule.id}
                           onClick={() => void handleDelete(rule.id)}
-                          className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-full"
+                          className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-50 rounded-full"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          {deletingId === rule.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
                         </button>
                       </div>
                     </div>
