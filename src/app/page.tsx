@@ -30,8 +30,33 @@ export default async function HomePage() {
     isLoggedIn = Boolean(user);
   }
 
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "https://anyconverter-phi.vercel.app";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "AnyConverter",
+    applicationCategory: "FinanceApplication",
+    operatingSystem: "Web",
+    url: siteUrl,
+    description:
+      "Converter PDF ke Excel online gratis dan akurat untuk mengubah dokumen PDF rekening koran & e-Statement BCA menjadi file Excel (.xlsx) siap pembukuan.",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "IDR",
+    },
+    inLanguage: "id",
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-950 overflow-x-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <LandingAnimator>
         {/* ================================================================= */}
         {/* SPLIT HERO SECTION (Clean white canvas + inset rounded blue card) */}
