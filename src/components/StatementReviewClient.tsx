@@ -13,6 +13,9 @@ import {
   Check,
   Loader2,
   X,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   ACCOUNT_CLASSIFICATIONS,
@@ -60,6 +63,9 @@ export function StatementReviewClient({
     useState<StatementTransaction[]>(initialTransactions);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterClass, setFilterClass] = useState<string>("ALL");
+  const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
+  const [mobilePage, setMobilePage] = useState(1);
+  const MOBILE_PAGE_SIZE = 25;
   const [savingIds, setSavingIds] = useState<Record<string, "saving" | "saved">>(
     {}
   );
@@ -112,6 +118,16 @@ export function StatementReviewClient({
       );
     });
   }, [transactions, searchQuery, filterClass]);
+
+  const mobileTotalPages = Math.max(
+    1,
+    Math.ceil(filteredTransactions.length / MOBILE_PAGE_SIZE)
+  );
+  const safeMobilePage = Math.min(mobilePage, mobileTotalPages);
+  const mobilePageTransactions = useMemo(() => {
+    const start = (safeMobilePage - 1) * MOBILE_PAGE_SIZE;
+    return filteredTransactions.slice(start, start + MOBILE_PAGE_SIZE);
+  }, [filteredTransactions, safeMobilePage]);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -351,134 +367,202 @@ export function StatementReviewClient({
         </div>
       )}
 
-      {/* Mobile / Tablet Card List (no horizontal scroll needed) */}
-      <div className="lg:hidden space-y-3">
-        {/* Opening Balance Card */}
-        <div className="bg-[#FFF2CC] border border-amber-200 rounded-2xl px-4 py-3 flex items-center justify-between">
+      {/* Mobile / Tablet Compact Expandable List + Pagination */}
+      <div className="lg:hidden space-y-2.5">
+        {/* Opening Balance Banner */}
+        <div className="bg-[#FFF2CC] border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
           <span className="text-xs font-bold text-slate-900 tracking-wide">
             SALDO AWAL
           </span>
-          <span className="text-sm font-bold font-mono tabular-nums text-slate-900">
+          <span className="text-xs font-bold font-mono tabular-nums text-slate-900">
             {formatCurrency(statement.opening_balance)}
           </span>
         </div>
 
-        {filteredTransactions.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
-            Tidak ada transaksi yang cocok dengan filter pencarian.
-          </div>
-        ) : (
-          filteredTransactions.map((tx) => {
-            const saveState = savingIds[tx.id];
-            const isDebit = Boolean(tx.debit);
-            return (
-              <div
-                key={tx.id}
-                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs"
-              >
-                {/* Header: Row # + Date + Amount */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
-                      #{tx.row_number}
-                    </span>
-                    <span className="text-xs font-mono text-slate-600">
-                      {formatDateShort(tx.transaction_date)}
-                    </span>
-                  </div>
+        {/* Compact Grouped List */}
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100 shadow-2xs">
+          {mobilePageTransactions.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              Tidak ada transaksi yang cocok dengan filter pencarian.
+            </div>
+          ) : (
+            mobilePageTransactions.map((tx) => {
+              const saveState = savingIds[tx.id];
+              const isDebit = Boolean(tx.debit);
+              const isExpanded = expandedTxId === tx.id;
 
-                  <div className="text-right">
-                    <p
-                      className={`text-sm font-bold font-mono tabular-nums ${
-                        isDebit ? "text-rose-700" : "text-emerald-700"
-                      }`}
-                    >
-                      {isDebit
-                        ? `- ${formatCurrency(tx.debit)}`
-                        : `+ ${formatCurrency(tx.credit)}`}
-                    </p>
-                    <p className="text-[10px] font-medium text-slate-400">
-                      {isDebit ? "Mutasi Debit" : "Mutasi Kredit"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Full Description */}
-                <p className="text-xs text-slate-800 leading-relaxed bg-slate-50/90 rounded-xl px-3 py-2 border border-slate-100">
-                  {tx.description}
-                </p>
-
-                {/* Running Balance */}
-                <div className="flex items-center justify-between text-xs px-1">
-                  <span className="text-slate-500 font-medium">
-                    Saldo Berjalan
-                  </span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900">
-                    {formatCurrency(tx.running_balance)}
-                  </span>
-                </div>
-
-                {/* Inline Classification & Note Controls */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-                  <select
-                    value={tx.account_classification ?? ""}
-                    onChange={(e) =>
-                      void handleSaveField(tx.id, {
-                        account_classification:
-                          (e.target.value as AccountClassification) || null,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-                  >
-                    <option value="">-- Pilih Klasifikasi Akun --</option>
-                    {ACCOUNT_CLASSIFICATIONS.map((cls) => (
-                      <option key={cls} value={cls}>
-                        {cls}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="relative flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      defaultValue={tx.note ?? ""}
-                      key={`m-${tx.id}-${tx.note ?? ""}`}
-                      placeholder="Tambah keterangan..."
-                      onBlur={(e) => {
-                        const nextVal = e.target.value.trim() || null;
-                        if (nextVal !== (tx.note ?? null)) {
-                          void handleSaveField(tx.id, { note: nextVal });
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          (e.target as HTMLInputElement).blur();
-                        }
-                      }}
-                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-                    />
-                    {saveState === "saving" && (
-                      <Loader2 className="w-4 h-4 text-blue-700 animate-spin shrink-0" />
-                    )}
-                    {saveState === "saved" && (
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex justify-end">
+              return (
+                <div key={tx.id} className="transition-colors">
+                  {/* Compact 2-line Summary Row (tap to expand/collapse) */}
                   <button
                     type="button"
-                    onClick={() => openRuleModal(tx)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-full transition-colors cursor-pointer"
+                    onClick={() =>
+                      setExpandedTxId((prev) =>
+                        prev === tx.id ? null : tx.id
+                      )
+                    }
+                    className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${
+                      isExpanded ? "bg-blue-50/50" : "hover:bg-slate-50/80"
+                    }`}
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Simpan sebagai Aturan
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] font-mono font-semibold text-slate-500">
+                          #{tx.row_number}
+                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">
+                          {formatDateShort(tx.transaction_date)}
+                        </span>
+                        {tx.account_classification ? (
+                          <span className="inline-flex px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-semibold">
+                            {tx.account_classification}
+                          </span>
+                        ) : (
+                          <span className="inline-flex w-1.5 h-1.5 rounded-full bg-slate-300" />
+                        )}
+                        {saveState === "saved" && (
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-900 truncate font-medium">
+                        {tx.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <p
+                          className={`text-xs font-bold font-mono tabular-nums ${
+                            isDebit ? "text-rose-700" : "text-emerald-700"
+                          }`}
+                        >
+                          {isDebit
+                            ? `-${formatCurrency(tx.debit)}`
+                            : `+${formatCurrency(tx.credit)}`}
+                        </p>
+                        <p className="text-[10px] font-mono tabular-nums text-slate-400">
+                          {formatCurrency(tx.running_balance)}
+                        </p>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                          isExpanded ? "rotate-180 text-blue-900" : ""
+                        }`}
+                      />
+                    </div>
                   </button>
+
+                  {/* Expanded Inline Editor */}
+                  {isExpanded && (
+                    <div className="px-3.5 pb-3.5 pt-2 bg-slate-50/70 border-t border-slate-100 space-y-2.5">
+                      <p className="text-xs text-slate-700 leading-relaxed bg-white rounded-xl px-3 py-2 border border-slate-200/80">
+                        {tx.description}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select
+                          value={tx.account_classification ?? ""}
+                          onChange={(e) =>
+                            void handleSaveField(tx.id, {
+                              account_classification:
+                                (e.target.value as AccountClassification) ||
+                                null,
+                            })
+                          }
+                          className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
+                        >
+                          <option value="">-- Pilih Klasifikasi Akun --</option>
+                          {ACCOUNT_CLASSIFICATIONS.map((cls) => (
+                            <option key={cls} value={cls}>
+                              {cls}
+                            </option>
+                          ))}
+                        </select>
+
+                        <div className="relative flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            defaultValue={tx.note ?? ""}
+                            key={`m-${tx.id}-${tx.note ?? ""}`}
+                            placeholder="Tambah keterangan..."
+                            onBlur={(e) => {
+                              const nextVal = e.target.value.trim() || null;
+                              if (nextVal !== (tx.note ?? null)) {
+                                void handleSaveField(tx.id, { note: nextVal });
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                (e.target as HTMLInputElement).blur();
+                              }
+                            }}
+                            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
+                          />
+                          {saveState === "saving" && (
+                            <Loader2 className="w-4 h-4 text-blue-700 animate-spin shrink-0" />
+                          )}
+                          {saveState === "saved" && (
+                            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-0.5">
+                        <span className="text-[11px] text-slate-500 font-mono">
+                          Saldo:{" "}
+                          <strong className="text-slate-800">
+                            {formatCurrency(tx.running_balance)}
+                          </strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openRuleModal(tx)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold text-blue-900 bg-blue-100/80 hover:bg-blue-100 rounded-full cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          Simpan Aturan
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            );
-          })
+              );
+            })
+          )}
+        </div>
+
+        {/* Mobile Pagination Controls */}
+        {mobileTotalPages > 1 && (
+          <div className="flex items-center justify-between bg-white border border-slate-200 rounded-full px-3 py-2 shadow-2xs">
+            <button
+              type="button"
+              disabled={safeMobilePage <= 1}
+              onClick={() => {
+                setMobilePage((p) => Math.max(1, p - 1));
+                setExpandedTxId(null);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Prev
+            </button>
+            <span className="text-xs font-medium text-slate-600 tabular-nums">
+              Hal <strong>{safeMobilePage}</strong> / {mobileTotalPages} (
+              {filteredTransactions.length})
+            </span>
+            <button
+              type="button"
+              disabled={safeMobilePage >= mobileTotalPages}
+              onClick={() => {
+                setMobilePage((p) => Math.min(mobileTotalPages, p + 1));
+                setExpandedTxId(null);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-blue-900 text-white disabled:opacity-40 cursor-pointer"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         )}
       </div>
 
