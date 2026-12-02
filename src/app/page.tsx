@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isLocalDevMode, LOCAL_AUTH_COOKIE } from "@/lib/dev-mode";
 import { FinyonHero3D } from "@/components/FinyonHero3D";
 import { LandingAnimator } from "@/components/LandingAnimator";
+import { AppLogo } from "@/components/AppLogo";
 
 export default async function HomePage() {
   let isLoggedIn = false;
@@ -40,9 +41,7 @@ export default async function HomePage() {
           {/* Transparent Floating Top Navbar */}
           <header className="relative z-30 w-full max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-slate-950 text-white flex items-center justify-center font-extrabold text-xs tracking-tight shadow-xs">
-                AC
-              </div>
+              <AppLogo size="sm" />
               <span className="font-bold text-lg tracking-tight text-slate-950">
                 AnyConverter
               </span>

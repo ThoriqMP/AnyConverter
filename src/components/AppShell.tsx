@@ -10,6 +10,7 @@ import {
   Building2,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
+import { AppLogo } from "@/components/AppLogo";
 
 interface AppShellProps {
   workspaceName: string;
@@ -57,9 +58,7 @@ export function AppShell({
               href="/dashboard"
               className="flex items-center gap-2.5 shrink-0"
             >
-              <div className="w-8 h-8 rounded-xl bg-blue-900 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                AC
-              </div>
+              <AppLogo size="sm" />
               <div className="leading-tight">
                 <span className="font-semibold text-base tracking-tight text-slate-900 block">
                   AnyConverter

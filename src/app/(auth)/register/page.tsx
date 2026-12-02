@@ -7,6 +7,7 @@ import { Lock, Mail, Building2, Loader2, AlertCircle, CheckCircle2 } from "lucid
 import { createClient } from "@/lib/supabase/client";
 import { isLocalDevMode } from "@/lib/dev-mode";
 import { localSignInAction } from "@/app/actions/auth";
+import { AppLogo } from "@/components/AppLogo";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -78,11 +79,8 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8 space-y-6">
         <div className="space-y-2 text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-900 text-white font-bold text-base shadow-sm"
-          >
-            AC
+          <Link href="/" className="inline-flex items-center justify-center">
+            <AppLogo size="lg" />
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Buat Akun AnyConverter
