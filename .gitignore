@@ -32,3 +32,6 @@ next-env.d.ts
 
 # local dev store (no-supabase mode)
 /.local-dev/
+
+# internal technical docs (local only)
+docs/

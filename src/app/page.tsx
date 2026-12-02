@@ -114,6 +114,19 @@ export default async function HomePage() {
               {/* Right Clean White Typography & Metrics Panel */}
               <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-2 sm:px-8 lg:pl-24 lg:pr-8 xl:pl-32 py-10 lg:py-20">
               <div className="max-w-lg space-y-6">
+                {/* Upcoming Feature Announcement Badge */}
+                <a
+                  href="#ap-kartu-utang-teaser"
+                  className="gsap-hero inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50/90 hover:bg-blue-100/90 border border-blue-200/80 transition-colors max-w-full"
+                >
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#1245FF] text-white text-[10px] font-bold tracking-wider uppercase shrink-0">
+                    BARU &bull; SEGERA HADIR
+                  </span>
+                  <span className="text-xs font-medium text-slate-700 truncate">
+                    Konversi Multi-PDF Invoice &amp; Faktur Pajak ke Kartu Utang Excel
+                  </span>
+                </a>
+
                 <h1 className="gsap-hero text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.06]">
                   Converter PDF ke Excel otomatis untuk bisnis Anda
                 </h1>
@@ -329,6 +342,69 @@ export default async function HomePage() {
                     <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
                       7 Klasifikasi Akun
                     </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 05 — Coming Soon Feature Teaser: Batch AP & Kartu Utang Generator (col-span-12) */}
+              <div
+                id="ap-kartu-utang-teaser"
+                className="gsap-feature-card lg:col-span-12 relative overflow-hidden rounded-[28px] lg:rounded-[32px] p-7 sm:p-9 bg-gradient-to-r from-slate-950 via-[#0f2461] to-[#1245FF] text-white shadow-[0_20px_48px_-20px_rgba(18,69,255,0.45)]"
+              >
+                <div
+                  className="pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl"
+                  aria-hidden
+                />
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="space-y-3 max-w-2xl">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-200 text-[11px] font-bold uppercase tracking-wider">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Coming Soon &bull; In Development
+                      </span>
+                      <span className="font-mono text-xs font-bold text-blue-200/80">
+                        05 &middot; NEXT RELEASE
+                      </span>
+                    </div>
+
+                    <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                      Batch AP &amp; Kartu Utang Generator
+                    </h3>
+
+                    <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed">
+                      Unggah puluhan bundel PDF tagihan vendor sekaligus
+                      (Invoice, Faktur Pajak, Surat Jalan, Kwitansi). Otomatis
+                      rekonsiliasi PPN/PPh dengan presisi{" "}
+                      <code className="text-emerald-300 text-xs">
+                        Decimal.js
+                      </code>{" "}
+                      dan ekspor ke Master Excel Kartu Utang multi-sheet siap
+                      audit.
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-semibold text-white">
+                        Multi-PDF Batch Upload
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-semibold text-white">
+                        Cross-Page Tax Validation (e-Faktur + Invoice + DO)
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-[11px] font-semibold text-white">
+                        Auto-Sheet per Vendor &amp; Rekap Jatuh Tempo
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0">
+                    <Link
+                      href={isLoggedIn ? "/dashboard" : "/register"}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-slate-950 text-xs sm:text-sm font-bold hover:bg-blue-50 transition-colors shadow-md"
+                    >
+                      {isLoggedIn
+                        ? "Buka Workspace Anda"
+                        : "Daftar untuk Akses Awal"}
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
                   </div>
                 </div>
               </div>
