@@ -7,7 +7,6 @@ import {
   Calculator,
   Sparkles,
   FileSpreadsheet,
-  LogIn,
   ShieldCheck,
   Zap,
 } from "lucide-react";
@@ -314,7 +313,7 @@ export default async function HomePage() {
       </LandingAnimator>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white pt-8 pb-24 md:py-8">
+      <footer className="border-t border-slate-200 bg-white py-8">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2 font-medium text-slate-700">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -336,38 +335,6 @@ export default async function HomePage() {
           </div>
         </div>
       </footer>
-
-      {/* Mobile Full-Rounded Floating Bottom Action Bar */}
-      <div className="md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none">
-        <div className="pointer-events-auto mx-auto max-w-sm rounded-full bg-white/92 backdrop-blur-lg border border-slate-200/90 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.24)] p-1.5 flex items-center gap-1.5">
-          {isLoggedIn ? (
-            <Link
-              href="/dashboard"
-              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-slate-950 text-white text-xs font-semibold shadow-sm"
-            >
-              Buka Dashboard
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full text-slate-700 hover:bg-slate-100 text-xs font-semibold"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                Masuk
-              </Link>
-              <Link
-                href="/register"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-slate-950 text-white text-xs font-semibold shadow-sm"
-              >
-                Daftar Gratis
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
