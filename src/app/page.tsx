@@ -35,12 +35,12 @@ export default async function HomePage() {
     <div className="min-h-screen flex flex-col bg-white text-slate-950 overflow-x-hidden">
       <LandingAnimator>
         {/* ================================================================= */}
-        {/* SPLIT HERO SECTION (Framed with outer padding & rounded blue card) */}
+        {/* SPLIT HERO SECTION (Clean white canvas + inset rounded blue card) */}
         {/* ================================================================= */}
-        <section className="relative p-3 sm:p-5 lg:p-6 bg-slate-100/70">
-          <div className="relative max-w-[1440px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-25px_rgba(15,23,42,0.12)] border border-slate-200/70 p-3 sm:p-4 lg:p-5">
-            {/* Floating Top Navbar aligned cleanly inside the framed card */}
-            <header className="relative z-30 w-full px-4 sm:px-7 pt-3 pb-1 lg:absolute lg:top-5 lg:inset-x-5 lg:px-8 lg:pt-3 flex items-center justify-between">
+        <section className="relative bg-white px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 lg:pb-16">
+          <div className="relative max-w-[1380px] mx-auto">
+            {/* Floating Top Navbar with balanced spacing */}
+            <header className="relative z-30 w-full px-2 sm:px-4 lg:absolute lg:top-6 lg:inset-x-0 lg:px-8 pb-3 lg:pb-0 flex items-center justify-between">
               <Link href="/" className="flex items-center gap-2.5">
                 <AppLogo size="sm" />
                 <span className="font-bold text-lg tracking-tight text-slate-950">
@@ -48,7 +48,7 @@ export default async function HomePage() {
                 </span>
               </Link>
 
-              <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-500">
+              <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-slate-500">
                 <a
                   href="#fitur"
                   className="hover:text-slate-950 transition-colors"
@@ -63,7 +63,7 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href={isLoggedIn ? "/dashboard" : "/register"}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-sm"
+                  className="inline-flex items-center px-5 py-2 rounded-full bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
                 >
                   {isLoggedIn ? "Buka Dashboard" : "Mulai Gratis"}
                 </Link>
@@ -80,15 +80,15 @@ export default async function HomePage() {
               </div>
             </header>
 
-            {/* Split Grid inside the padded white frame */}
-            <div className="relative grid lg:grid-cols-12 items-stretch min-h-[620px] lg:min-h-[680px]">
+            {/* Split Grid */}
+            <div className="relative grid lg:grid-cols-12 items-stretch min-h-[600px] lg:min-h-[680px]">
               {/* Left Blue Gradient Card (rounded all 4 corners, inset with breathing room) */}
-              <div className="relative lg:col-span-5 xl:col-span-5 mt-3 lg:mt-0 pt-10 lg:pt-16 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-[24px] sm:rounded-[30px] flex items-center justify-center overflow-visible">
+              <div className="relative lg:col-span-5 xl:col-span-5 pt-10 lg:pt-20 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-[28px] lg:rounded-[34px] flex items-center justify-center overflow-visible">
                 <FinyonHero3D />
               </div>
 
               {/* Right Clean White Typography & Metrics Panel */}
-              <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-4 sm:px-10 lg:pl-24 lg:pr-10 xl:pl-32 py-10 lg:py-20">
+              <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-2 sm:px-8 lg:pl-24 lg:pr-8 xl:pl-32 py-10 lg:py-20">
               <div className="max-w-lg space-y-6">
                 <h1 className="gsap-hero text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.06]">
                   Converter PDF ke Excel otomatis untuk bisnis Anda
