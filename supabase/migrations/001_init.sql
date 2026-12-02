@@ -144,6 +144,14 @@ ALTER TABLE public.mapping_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.statements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.statement_transactions ENABLE ROW LEVEL SECURITY;
 
+-- Grant table-level privileges to authenticated role (strictly enforced by RLS policies below)
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.workspaces TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.mapping_rules TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.statements TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.statement_transactions TO authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+
 -- 3.1 workspaces policies
 CREATE POLICY "workspaces_select_own"
   ON public.workspaces

@@ -120,6 +120,11 @@ const FOOTER_NOISE_PATTERNS: RegExp[] = [
 export async function extractPdfPages(
   pdfBuffer: Uint8Array | Buffer
 ): Promise<ExtractedPdfPage[]> {
+  // Pre-load pdf.worker.mjs into globalThis.pdfjsWorker so pdfjs-dist works in
+  // Vercel Serverless Functions without dynamic worker file resolution failures.
+  const workerMod = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  (globalThis as Record<string, unknown>).pdfjsWorker = workerMod;
+
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
 
   const data =
