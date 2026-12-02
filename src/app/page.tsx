@@ -35,59 +35,60 @@ export default async function HomePage() {
     <div className="min-h-screen flex flex-col bg-white text-slate-950 overflow-x-hidden">
       <LandingAnimator>
         {/* ================================================================= */}
-        {/* SPLIT HERO SECTION (Finyon-inspired Asymmetric Blue + White)      */}
+        {/* SPLIT HERO SECTION (Framed with outer padding & rounded blue card) */}
         {/* ================================================================= */}
-        <section className="relative min-h-[92vh] flex flex-col">
-          {/* Transparent Floating Top Navbar */}
-          <header className="relative z-30 w-full max-w-7xl mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2.5">
-              <AppLogo size="sm" />
-              <span className="font-bold text-lg tracking-tight text-slate-950">
-                AnyConverter
-              </span>
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-500">
-              <a
-                href="#fitur"
-                className="hover:text-slate-950 transition-colors"
-              >
-                Fitur
-              </a>
-              <Link
-                href={isLoggedIn ? "/dashboard" : "/login"}
-                className="hover:text-slate-950 transition-colors"
-              >
-                {isLoggedIn ? "Workspace" : "Masuk"}
+        <section className="relative p-3 sm:p-5 lg:p-6 bg-slate-100/70">
+          <div className="relative max-w-[1440px] mx-auto bg-white rounded-[28px] sm:rounded-[36px] shadow-[0_20px_60px_-25px_rgba(15,23,42,0.12)] border border-slate-200/70 p-3 sm:p-4 lg:p-5">
+            {/* Floating Top Navbar aligned cleanly inside the framed card */}
+            <header className="relative z-30 w-full px-4 sm:px-7 pt-3 pb-1 lg:absolute lg:top-5 lg:inset-x-5 lg:px-8 lg:pt-3 flex items-center justify-between">
+              <Link href="/" className="flex items-center gap-2.5">
+                <AppLogo size="sm" />
+                <span className="font-bold text-lg tracking-tight text-slate-950">
+                  AnyConverter
+                </span>
               </Link>
-              <Link
-                href={isLoggedIn ? "/dashboard" : "/register"}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-sm"
-              >
-                {isLoggedIn ? "Buka Dashboard" : "Mulai Gratis"}
-              </Link>
-            </nav>
 
-            {/* Mobile top-right compact CTA */}
-            <div className="md:hidden">
-              <Link
-                href={isLoggedIn ? "/dashboard" : "/login"}
-                className="inline-flex items-center px-4 py-2 rounded-full bg-slate-950 text-white text-xs font-semibold"
-              >
-                {isLoggedIn ? "Dashboard" : "Masuk"}
-              </Link>
-            </div>
-          </header>
+              <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-500">
+                <a
+                  href="#fitur"
+                  className="hover:text-slate-950 transition-colors"
+                >
+                  Fitur
+                </a>
+                <Link
+                  href={isLoggedIn ? "/dashboard" : "/login"}
+                  className="hover:text-slate-950 transition-colors"
+                >
+                  {isLoggedIn ? "Workspace" : "Masuk"}
+                </Link>
+                <Link
+                  href={isLoggedIn ? "/dashboard" : "/register"}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-sm"
+                >
+                  {isLoggedIn ? "Buka Dashboard" : "Mulai Gratis"}
+                </Link>
+              </nav>
 
-          {/* Split Background & Content Grid */}
-          <div className="relative flex-1 grid lg:grid-cols-12 items-stretch">
-            {/* Left Blue Gradient Panel (46% width on desktop, rounded right edge) */}
-            <div className="relative lg:col-span-5 xl:col-span-5 -mt-20 pt-20 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-b-[36px] lg:rounded-b-none lg:rounded-r-[40px] flex items-center justify-center overflow-visible">
-              <FinyonHero3D />
-            </div>
+              {/* Mobile top-right compact CTA */}
+              <div className="md:hidden">
+                <Link
+                  href={isLoggedIn ? "/dashboard" : "/login"}
+                  className="inline-flex items-center px-4 py-2 rounded-full bg-slate-950 text-white text-xs font-semibold"
+                >
+                  {isLoggedIn ? "Dashboard" : "Masuk"}
+                </Link>
+              </div>
+            </header>
 
-            {/* Right Clean White Typography & Metrics Panel */}
-            <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-6 sm:px-12 lg:pl-24 lg:pr-12 xl:pl-32 py-12 lg:py-16">
+            {/* Split Grid inside the padded white frame */}
+            <div className="relative grid lg:grid-cols-12 items-stretch min-h-[620px] lg:min-h-[680px]">
+              {/* Left Blue Gradient Card (rounded all 4 corners, inset with breathing room) */}
+              <div className="relative lg:col-span-5 xl:col-span-5 mt-3 lg:mt-0 pt-10 lg:pt-16 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-[24px] sm:rounded-[30px] flex items-center justify-center overflow-visible">
+                <FinyonHero3D />
+              </div>
+
+              {/* Right Clean White Typography & Metrics Panel */}
+              <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-4 sm:px-10 lg:pl-24 lg:pr-10 xl:pl-32 py-10 lg:py-20">
               <div className="max-w-lg space-y-6">
                 <h1 className="gsap-hero text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.06]">
                   Converter PDF ke Excel otomatis untuk bisnis Anda
@@ -148,6 +149,7 @@ export default async function HomePage() {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </section>
 

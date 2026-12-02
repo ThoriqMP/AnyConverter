@@ -248,31 +248,31 @@ export function FinyonHero3D() {
       {/* FLOATING 3D ORBS & MEDALLIONS (overlapping blue/white split border) */}
       {/* =================================================================== */}
 
-      {/* 1. Top-center glossy green-blue 3D Arrow Coin */}
+      {/* 1. Top-center glossy green-blue 3D Arrow Coin (overlapping top-right corner of phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute top-10 sm:top-14 right-[22%] lg:-right-2 z-20 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-lime-300 via-emerald-500 to-teal-700 p-[5px] shadow-[6px_12px_24px_rgba(16,185,129,0.45),inset_0_2px_6px_rgba(255,255,255,0.65)] flex items-center justify-center"
+        className="gsap-orb pointer-events-none absolute top-10 sm:top-12 right-[18%] lg:right-2 z-20 w-18 h-18 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-lime-300 via-emerald-500 to-teal-700 p-[5px] shadow-[6px_12px_24px_rgba(16,185,129,0.45),inset_0_2px_6px_rgba(255,255,255,0.65)] flex items-center justify-center"
         aria-hidden
       >
         <div className="w-full h-full rounded-full bg-gradient-to-br from-emerald-500 to-blue-800 flex items-center justify-center shadow-inner">
-          <ArrowUpRight className="w-7 h-7 sm:w-8 sm:h-8 text-white stroke-[2.75]" />
+          <ArrowUpRight className="w-8 h-8 sm:w-9 sm:h-9 text-white stroke-[2.75]" />
         </div>
       </div>
 
-      {/* 2. Center-right large 3D Checkmark Medallion (BALANCED) */}
+      {/* 2. Center-right large 3D Checkmark Medallion (BALANCED, tightly clustered next to phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute top-[38%] right-[4%] lg:-right-12 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-white via-slate-100 to-blue-200 p-2.5 shadow-[10px_18px_36px_rgba(30,58,138,0.32),inset_0_2px_8px_rgba(255,255,255,0.9)] flex items-center justify-center border border-white"
+        className="gsap-orb pointer-events-none absolute top-[35%] right-[4%] lg:-right-8 z-20 w-26 h-26 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-white via-slate-100 to-blue-200 p-2.5 shadow-[10px_18px_36px_rgba(30,58,138,0.32),inset_0_2px_8px_rgba(255,255,255,0.9)] flex items-center justify-center border border-white"
         aria-hidden
       >
-        <div className="w-full h-full rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-green-600 p-2 shadow-inner flex items-center justify-center">
+        <div className="w-full h-full rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-green-600 p-2.5 shadow-inner flex items-center justify-center">
           <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-600 to-blue-900 flex items-center justify-center shadow-md">
-            <Check className="w-7 h-7 sm:w-8 sm:h-8 text-lime-300 stroke-[3.2]" />
+            <Check className="w-8 h-8 sm:w-9 sm:h-9 text-lime-300 stroke-[3.2]" />
           </div>
         </div>
       </div>
 
-      {/* 3. Metallic Silver Ring Coin (PDF -> XLSX) */}
+      {/* 3. Metallic Silver Ring Coin (.XLSX, tucked right next to Checkmark Medallion) */}
       <div
-        className="gsap-orb pointer-events-none hidden sm:flex absolute top-[26%] -right-14 lg:-right-28 z-10 w-20 h-20 rounded-full bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 p-2 shadow-[8px_14px_28px_rgba(15,23,42,0.28)] items-center justify-center border border-white/70"
+        className="gsap-orb pointer-events-none hidden sm:flex absolute top-[28%] -right-10 lg:-right-22 z-10 w-22 h-22 rounded-full bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 p-2 shadow-[8px_14px_28px_rgba(15,23,42,0.28)] items-center justify-center border border-white/70"
         aria-hidden
       >
         <div className="w-full h-full rounded-full bg-gradient-to-br from-slate-500 to-slate-800 flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-inner">
@@ -280,9 +280,9 @@ export function FinyonHero3D() {
         </div>
       </div>
 
-      {/* 4. Bottom-right Blue 3D Currency Coin ("Rp") */}
+      {/* 4. Bottom-right Blue 3D Currency Coin ("Rp", overlapping bottom-right of phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute bottom-10 sm:bottom-12 right-[12%] lg:-right-6 z-20 w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-indigo-300 via-blue-600 to-indigo-900 p-2 shadow-[8px_14px_28px_rgba(30,58,138,0.4)] flex items-center justify-center border border-indigo-200/70"
+        className="gsap-orb pointer-events-none absolute bottom-10 sm:bottom-12 right-[14%] lg:-right-2 z-20 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-indigo-300 via-blue-600 to-indigo-900 p-2 shadow-[8px_14px_28px_rgba(30,58,138,0.4)] flex items-center justify-center border border-indigo-200/70"
         aria-hidden
       >
         <div className="w-full h-full rounded-full border-2 border-white/30 flex items-center justify-center text-white font-extrabold text-xl">
@@ -292,7 +292,7 @@ export function FinyonHero3D() {
 
       {/* 5. Small Yellow-Gold Orbital Ring + Dots */}
       <div
-        className="gsap-orb pointer-events-none hidden sm:block absolute top-16 -right-10 lg:-right-24 w-8 h-8 rounded-full border-[5px] border-amber-400 shadow-sm"
+        className="gsap-orb pointer-events-none hidden sm:block absolute top-14 -right-8 lg:-right-18 w-8 h-8 rounded-full border-[5px] border-amber-400 shadow-sm"
         aria-hidden
       />
       <div
