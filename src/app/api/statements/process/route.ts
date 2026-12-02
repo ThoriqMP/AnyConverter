@@ -6,13 +6,13 @@ import { isLocalDevMode } from "@/lib/dev-mode";
 import {
   localCreateStatementWithTransactions,
   localListRules,
-  localSavePdfFile,
 } from "@/lib/local-store";
-import { sanitizeFilename } from "@/lib/format";
 import type { MappingRule } from "@/types/database";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+const EPHEMERAL_STORAGE_MARKER = "ephemeral-deleted";
 
 const processSchema = z.object({
   storage_path: z.string().min(1, "storage_path wajib diisi"),
@@ -21,7 +21,7 @@ const processSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    // Local Dev Mode (no Supabase required): accept multipart/form-data directly
+    // Local Dev Mode (no Supabase required): parse directly in memory without saving PDF to disk
     if (isLocalDevMode()) {
       const formData = await request.formData();
       const file = formData.get("file");
@@ -38,13 +38,10 @@ export async function POST(request: Request) {
       const mappingRules = localListRules();
       const parsed = await parseBcaStatementPdf(pdfBuffer, mappingRules);
 
-      const safeName = sanitizeFilename(file.name);
-      const storagePath = localSavePdfFile(safeName, pdfBuffer);
-
       const statementRow = localCreateStatementWithTransactions(
         {
           original_filename: file.name,
-          storage_path: storagePath,
+          storage_path: EPHEMERAL_STORAGE_MARKER,
           account_number: parsed.account_number,
           account_holder_name: parsed.account_holder_name,
           period_month: parsed.period_month,
@@ -147,33 +144,39 @@ export async function POST(request: Request) {
       "keyword" | "account_classification" | "default_note" | "priority"
     >[];
 
-    // Download PDF from private Supabase Storage bucket
-    const { data: fileBlob, error: downloadError } = await supabase.storage
-      .from("bca-statements")
-      .download(storage_path);
+    // Download PDF from temporary Supabase Storage bucket, then immediately delete it
+    let pdfBuffer: Uint8Array;
+    try {
+      const { data: fileBlob, error: downloadError } = await supabase.storage
+        .from("bca-statements")
+        .download(storage_path);
 
-    if (downloadError || !fileBlob) {
-      return NextResponse.json(
-        {
-          error: `Gagal mengunduh file PDF dari storage: ${downloadError?.message ?? "File tidak ditemukan"}`,
-        },
-        { status: 404 }
-      );
+      if (downloadError || !fileBlob) {
+        return NextResponse.json(
+          {
+            error: `Gagal mengunduh file PDF sementara: ${downloadError?.message ?? "File tidak ditemukan"}`,
+          },
+          { status: 404 }
+        );
+      }
+
+      const arrayBuffer = await fileBlob.arrayBuffer();
+      pdfBuffer = new Uint8Array(arrayBuffer);
+    } finally {
+      // Zero-retention policy: always remove the temporary PDF file immediately
+      await supabase.storage.from("bca-statements").remove([storage_path]);
     }
 
-    const arrayBuffer = await fileBlob.arrayBuffer();
-    const pdfBuffer = new Uint8Array(arrayBuffer);
-
-    // Parse BCA e-Statement PDF
+    // Parse BCA e-Statement PDF in memory
     const parsed = await parseBcaStatementPdf(pdfBuffer, mappingRules);
 
-    // Insert statement header
+    // Insert statement header (PDF is never persisted)
     const { data: statementRow, error: insertStmtError } = await supabase
       .from("statements")
       .insert({
         workspace_id: workspace.id,
         original_filename,
-        storage_path,
+        storage_path: EPHEMERAL_STORAGE_MARKER,
         account_number: parsed.account_number,
         account_holder_name: parsed.account_holder_name,
         period_month: parsed.period_month,

@@ -222,8 +222,8 @@ export async function deleteStatementAction(statementId: string) {
     return { error: deleteError.message };
   }
 
-  // Delete PDF from Supabase Storage
-  if (stmt.storage_path) {
+  // Delete PDF from Supabase Storage only if an older record still has a stored file
+  if (stmt.storage_path && stmt.storage_path !== "ephemeral-deleted") {
     await supabase.storage.from("bca-statements").remove([stmt.storage_path]);
   }
 
