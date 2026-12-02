@@ -40,7 +40,7 @@ export async function requireWorkspace(): Promise<{
     .from("workspaces")
     .select("*")
     .eq("user_id", user.id)
-    .single();
+    .maybeSingle();
 
   if (!wsError && existingWorkspace) {
     return {
@@ -57,8 +57,12 @@ export async function requireWorkspace(): Promise<{
     .single();
 
   if (createError || !createdWorkspace) {
+    console.error("[requireWorkspace] Failed:", {
+      wsError: wsError?.message,
+      createError: createError?.message,
+    });
     throw new Error(
-      `Failed to load or initialize personal workspace: ${createError?.message ?? wsError?.message}`
+      `Gagal memuat Personal Workspace (${createError?.message ?? wsError?.message ?? "Unknown DB error"}). Pastikan SQL migration 001_init.sql sudah dijalankan di Supabase SQL Editor.`
     );
   }
 

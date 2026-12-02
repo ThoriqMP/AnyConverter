@@ -46,6 +46,7 @@ export default function RegisterPage() {
         email: email.trim(),
         password,
         options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
           data: {
             workspace_name: workspaceName.trim() || "Personal Workspace",
           },
