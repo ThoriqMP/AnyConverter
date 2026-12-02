@@ -107,27 +107,27 @@ export default async function HomePage() {
             {/* Split Grid */}
             <div className="relative grid lg:grid-cols-12 items-stretch min-h-[600px] lg:min-h-[680px]">
               {/* Left Blue Gradient Card (rounded all 4 corners, inset with breathing room) */}
-              <div className="relative lg:col-span-5 xl:col-span-5 pt-10 lg:pt-20 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-[28px] lg:rounded-[34px] flex items-center justify-center overflow-visible">
+              <div className="relative min-w-0 lg:col-span-5 xl:col-span-5 pt-6 sm:pt-10 lg:pt-20 bg-gradient-to-b from-[#e8f0fe] via-[#6b9bff] to-[#1245ff] rounded-[28px] lg:rounded-[34px] flex items-center justify-center overflow-hidden lg:overflow-visible">
                 <FinyonHero3D />
               </div>
 
               {/* Right Clean White Typography & Metrics Panel */}
-              <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-2 sm:px-8 lg:pl-24 lg:pr-8 xl:pl-32 py-10 lg:py-20">
-              <div className="max-w-lg space-y-6">
+              <div className="min-w-0 lg:col-span-7 xl:col-span-7 flex flex-col justify-center px-1 sm:px-8 lg:pl-24 lg:pr-8 xl:pl-32 py-8 sm:py-10 lg:py-20">
+              <div className="w-full max-w-lg min-w-0 space-y-5 sm:space-y-6">
                 {/* Upcoming Feature Announcement Badge */}
                 <a
                   href="#ap-kartu-utang-teaser"
-                  className="gsap-hero inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50/90 hover:bg-blue-100/90 border border-blue-200/80 transition-colors max-w-full"
+                  className="gsap-hero inline-flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:py-1.5 rounded-2xl sm:rounded-full bg-blue-50/90 hover:bg-blue-100/90 border border-blue-200/80 transition-colors max-w-full min-w-0"
                 >
                   <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#1245FF] text-white text-[10px] font-bold tracking-wider uppercase shrink-0">
                     BARU &bull; SEGERA HADIR
                   </span>
-                  <span className="text-xs font-medium text-slate-700 truncate">
+                  <span className="text-xs font-medium text-slate-700 leading-snug sm:truncate">
                     Konversi Multi-PDF Invoice &amp; Faktur Pajak ke Kartu Utang Excel
                   </span>
                 </a>
 
-                <h1 className="gsap-hero text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.06]">
+                <h1 className="gsap-hero text-[32px] sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.1] sm:leading-[1.06]">
                   Converter PDF ke Excel otomatis untuk bisnis Anda
                 </h1>
 

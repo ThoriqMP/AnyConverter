@@ -143,7 +143,7 @@ export function FinyonHero3D() {
       />
 
       {/* 3D Google Pixel 9 Satin Silver Device (seamless 1px-stepped solid aluminum extrusion) */}
-      <div className="relative z-10 [perspective:1400px] -translate-x-4 sm:-translate-x-8">
+      <div className="relative z-10 [perspective:1400px] -translate-x-2 sm:-translate-x-8">
         <div
           style={{
             boxShadow: [
@@ -276,22 +276,22 @@ export function FinyonHero3D() {
 
       {/* 1. Top-center glossy green-blue 3D Arrow Coin (overlapping top-right corner of phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute top-10 sm:top-12 right-[18%] lg:right-2 z-20 w-18 h-18 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-lime-300 via-emerald-500 to-teal-700 p-[5px] shadow-[6px_12px_24px_rgba(16,185,129,0.45),inset_0_2px_6px_rgba(255,255,255,0.65)] flex items-center justify-center"
+        className="gsap-orb pointer-events-none absolute top-6 sm:top-12 right-3 sm:right-[18%] lg:right-2 z-20 w-14 h-14 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-lime-300 via-emerald-500 to-teal-700 p-[4px] sm:p-[5px] shadow-[6px_12px_24px_rgba(16,185,129,0.45),inset_0_2px_6px_rgba(255,255,255,0.65)] flex items-center justify-center"
         aria-hidden
       >
         <div className="w-full h-full rounded-full bg-gradient-to-br from-emerald-500 to-blue-800 flex items-center justify-center shadow-inner">
-          <ArrowUpRight className="w-8 h-8 sm:w-9 sm:h-9 text-white stroke-[2.75]" />
+          <ArrowUpRight className="w-6 h-6 sm:w-9 sm:h-9 text-white stroke-[2.75]" />
         </div>
       </div>
 
       {/* 2. Center-right large 3D Checkmark Medallion (BALANCED, tightly clustered next to phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute top-[35%] right-[4%] lg:-right-8 z-20 w-26 h-26 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-white via-slate-100 to-blue-200 p-2.5 shadow-[10px_18px_36px_rgba(30,58,138,0.32),inset_0_2px_8px_rgba(255,255,255,0.9)] flex items-center justify-center border border-white"
+        className="gsap-orb pointer-events-none absolute top-[38%] right-2 sm:right-[4%] lg:-right-8 z-20 w-20 h-20 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-white via-slate-100 to-blue-200 p-1.5 sm:p-2.5 shadow-[10px_18px_36px_rgba(30,58,138,0.32),inset_0_2px_8px_rgba(255,255,255,0.9)] flex items-center justify-center border border-white"
         aria-hidden
       >
-        <div className="w-full h-full rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-green-600 p-2.5 shadow-inner flex items-center justify-center">
+        <div className="w-full h-full rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-green-600 p-1.5 sm:p-2.5 shadow-inner flex items-center justify-center">
           <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-600 to-blue-900 flex items-center justify-center shadow-md">
-            <Check className="w-8 h-8 sm:w-9 sm:h-9 text-lime-300 stroke-[3.2]" />
+            <Check className="w-6 h-6 sm:w-9 sm:h-9 text-lime-300 stroke-[3.2]" />
           </div>
         </div>
       </div>
@@ -308,10 +308,10 @@ export function FinyonHero3D() {
 
       {/* 4. Bottom-right Blue 3D Currency Coin ("Rp", overlapping bottom-right of phone) */}
       <div
-        className="gsap-orb pointer-events-none absolute bottom-10 sm:bottom-12 right-[14%] lg:-right-2 z-20 w-20 h-20 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-indigo-300 via-blue-600 to-indigo-900 p-2 shadow-[8px_14px_28px_rgba(30,58,138,0.4)] flex items-center justify-center border border-indigo-200/70"
+        className="gsap-orb pointer-events-none absolute bottom-6 sm:bottom-12 right-3 sm:right-[14%] lg:-right-2 z-20 w-14 h-14 sm:w-22 sm:h-22 rounded-full bg-gradient-to-br from-indigo-300 via-blue-600 to-indigo-900 p-1.5 sm:p-2 shadow-[8px_14px_28px_rgba(30,58,138,0.4)] flex items-center justify-center border border-indigo-200/70"
         aria-hidden
       >
-        <div className="w-full h-full rounded-full border-2 border-white/30 flex items-center justify-center text-white font-extrabold text-xl">
+        <div className="w-full h-full rounded-full border-2 border-white/30 flex items-center justify-center text-white font-extrabold text-base sm:text-xl">
           Rp
         </div>
       </div>
