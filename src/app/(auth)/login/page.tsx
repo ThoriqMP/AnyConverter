@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isLocalDevMode } from "@/lib/dev-mode";
 import { localSignInAction } from "@/app/actions/auth";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -75,6 +76,19 @@ export default function LoginPage() {
           <span>{error}</span>
         </div>
       )}
+
+      <GoogleSignInButton
+        label="Lanjutkan dengan Google"
+        onError={(msg) => setError(msg)}
+      />
+
+      <div className="relative flex items-center py-1">
+        <div className="flex-grow border-t border-slate-200" />
+        <span className="shrink-0 mx-3 text-xs font-medium text-slate-400">
+          atau masuk dengan email
+        </span>
+        <div className="flex-grow border-t border-slate-200" />
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
