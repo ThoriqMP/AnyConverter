@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   isLocalDevMode,
@@ -34,10 +33,10 @@ export async function signOutAction() {
     const cookieStore = await cookies();
     cookieStore.delete(LOCAL_AUTH_COOKIE);
     cookieStore.delete(LOCAL_EMAIL_COOKIE);
-    redirect("/login");
+    return { success: true };
   }
 
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  return { success: true };
 }

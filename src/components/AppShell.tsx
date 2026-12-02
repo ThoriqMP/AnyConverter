@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,8 +9,10 @@ import {
   BookOpenCheck,
   LogOut,
   Building2,
+  Loader2,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
+import { createClient } from "@/lib/supabase/client";
 import { AppLogo } from "@/components/AppLogo";
 
 interface AppShellProps {
@@ -47,6 +50,21 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      if (!isLocalDev) {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      }
+      await signOutAction();
+    } finally {
+      window.location.assign("/login");
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -116,16 +134,22 @@ export function AppShell({
               </div>
             </div>
 
-            <form action={signOutAction}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors cursor-pointer"
-                title="Keluar"
-              >
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+              title="Keluar"
+            >
+              {signingOut ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
                 <LogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Keluar</span>
-              </button>
-            </form>
+              )}
+              <span className="hidden sm:inline">
+                {signingOut ? "Keluar..." : "Keluar"}
+              </span>
+            </button>
           </div>
         </div>
       </header>
