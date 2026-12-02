@@ -142,21 +142,47 @@ export function FinyonHero3D() {
         aria-hidden
       />
 
-      {/* 3D Google Pixel 9 Cobalt-Obsidian Device */}
+      {/* 3D Google Pixel 9 Cobalt-Obsidian Device (seamless 1px-stepped solid extrusion) */}
       <div className="relative z-10 [perspective:1400px] -translate-x-4 sm:-translate-x-8">
-        <div className="gsap-main-phone relative w-[245px] sm:w-[270px] rounded-[42px] p-[5px] bg-gradient-to-b from-blue-500 via-blue-700 to-blue-900 border border-blue-400/70 shadow-[-12px_16px_0_0_#1e3a8a,-14px_18px_0_1px_#3b82f6,-28px_36px_55px_-10px_rgba(15,23,42,0.55)] will-change-transform [transform-style:preserve-3d]">
+        <div
+          style={{
+            boxShadow: [
+              "inset 1.5px 1.5px 0px rgba(255,255,255,0.45)",
+              "inset -1px -1px 0px rgba(15,23,42,0.4)",
+              "-1px 1px 0px #3b82f6",
+              "-2px 2px 0px #2563eb",
+              "-3px 3px 0px #2563eb",
+              "-4px 4px 0px #1d4ed8",
+              "-5px 5px 0px #1d4ed8",
+              "-6px 6px 0px #1d4ed8",
+              "-7px 7px 0px #1e40af",
+              "-8px 8px 0px #1e40af",
+              "-9px 9px 0px #1e3a8a",
+              "-10px 10px 0px #1e3a8a",
+              "-11px 11px 0px #172554",
+              "-12px 12px 0px #172554",
+              "-26px 36px 52px -8px rgba(15,23,42,0.52)",
+            ].join(", "),
+          }}
+          className="gsap-main-phone relative w-[245px] sm:w-[270px] rounded-[42px] p-[5px] bg-gradient-to-br from-blue-400 via-blue-600 to-blue-800 will-change-transform [transform-style:preserve-3d]"
+        >
           {/* Pixel 9 right-side hardware buttons */}
           <div
-            className="absolute -right-[4px] top-[92px] w-[3px] h-9 rounded-r-sm bg-blue-300"
+            className="absolute -right-[3px] top-[92px] w-[3px] h-9 rounded-r-sm bg-gradient-to-b from-blue-300 to-blue-500"
             aria-hidden
           />
           <div
-            className="absolute -right-[4px] top-[142px] w-[3px] h-14 rounded-r-sm bg-blue-300"
+            className="absolute -right-[3px] top-[142px] w-[3px] h-14 rounded-r-sm bg-gradient-to-b from-blue-300 to-blue-500"
             aria-hidden
           />
 
           {/* Inner Black Bezel */}
-          <div className="relative bg-slate-950 rounded-[37px] p-[8px] overflow-hidden">
+          <div className="relative bg-slate-950 rounded-[37px] p-[8px] overflow-hidden ring-1 ring-black/60">
+            {/* Subtle diagonal glass reflection across screen */}
+            <div
+              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-tr from-transparent via-white/[0.04] to-white/[0.12]"
+              aria-hidden
+            />
             {/* Screen */}
             <div className="relative bg-slate-950 rounded-[30px] overflow-hidden flex flex-col h-[450px] sm:h-[485px]">
               {/* Status Bar + Centered Pixel 9 Punch Hole */}
