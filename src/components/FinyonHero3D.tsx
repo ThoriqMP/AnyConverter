@@ -142,37 +142,37 @@ export function FinyonHero3D() {
         aria-hidden
       />
 
-      {/* 3D Google Pixel 9 Cobalt-Obsidian Device (seamless 1px-stepped solid extrusion) */}
+      {/* 3D Google Pixel 9 Satin Silver Device (seamless 1px-stepped solid aluminum extrusion) */}
       <div className="relative z-10 [perspective:1400px] -translate-x-4 sm:-translate-x-8">
         <div
           style={{
             boxShadow: [
-              "inset 1.5px 1.5px 0px rgba(255,255,255,0.45)",
-              "inset -1px -1px 0px rgba(15,23,42,0.4)",
-              "-1px 1px 0px #3b82f6",
-              "-2px 2px 0px #2563eb",
-              "-3px 3px 0px #2563eb",
-              "-4px 4px 0px #1d4ed8",
-              "-5px 5px 0px #1d4ed8",
-              "-6px 6px 0px #1d4ed8",
-              "-7px 7px 0px #1e40af",
-              "-8px 8px 0px #1e40af",
-              "-9px 9px 0px #1e3a8a",
-              "-10px 10px 0px #1e3a8a",
-              "-11px 11px 0px #172554",
-              "-12px 12px 0px #172554",
-              "-26px 36px 52px -8px rgba(15,23,42,0.52)",
+              "inset 1.5px 1.5px 0px rgba(255,255,255,0.95)",
+              "inset -1px -1px 0px rgba(71,85,105,0.45)",
+              "-1px 1px 0px #f1f5f9",
+              "-2px 2px 0px #e2e8f0",
+              "-3px 3px 0px #e2e8f0",
+              "-4px 4px 0px #cbd5e1",
+              "-5px 5px 0px #cbd5e1",
+              "-6px 6px 0px #cbd5e1",
+              "-7px 7px 0px #94a3b8",
+              "-8px 8px 0px #94a3b8",
+              "-9px 9px 0px #64748b",
+              "-10px 10px 0px #64748b",
+              "-11px 11px 0px #475569",
+              "-12px 12px 0px #475569",
+              "-26px 36px 52px -8px rgba(15,23,42,0.5)",
             ].join(", "),
           }}
-          className="gsap-main-phone relative w-[245px] sm:w-[270px] rounded-[42px] p-[5px] bg-gradient-to-br from-blue-400 via-blue-600 to-blue-800 will-change-transform [transform-style:preserve-3d]"
+          className="gsap-main-phone relative w-[245px] sm:w-[270px] rounded-[42px] p-[5px] bg-gradient-to-br from-white via-slate-200 to-slate-400 will-change-transform [transform-style:preserve-3d]"
         >
-          {/* Pixel 9 right-side hardware buttons */}
+          {/* Pixel 9 right-side silver aluminum hardware buttons */}
           <div
-            className="absolute -right-[3px] top-[92px] w-[3px] h-9 rounded-r-sm bg-gradient-to-b from-blue-300 to-blue-500"
+            className="absolute -right-[3px] top-[92px] w-[3px] h-9 rounded-r-sm bg-gradient-to-b from-white via-slate-200 to-slate-400 shadow-xs"
             aria-hidden
           />
           <div
-            className="absolute -right-[3px] top-[142px] w-[3px] h-14 rounded-r-sm bg-gradient-to-b from-blue-300 to-blue-500"
+            className="absolute -right-[3px] top-[142px] w-[3px] h-14 rounded-r-sm bg-gradient-to-b from-white via-slate-200 to-slate-400 shadow-xs"
             aria-hidden
           />
 

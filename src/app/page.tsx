@@ -154,72 +154,159 @@ export default async function HomePage() {
         </section>
 
         {/* ================================================================= */}
-        {/* FEATURE HIGHLIGHTS SECTION                                        */}
+        {/* FEATURE HIGHLIGHTS — EDITORIAL BENTO GRID (MATCHING HERO DESIGN)  */}
         {/* ================================================================= */}
         <section
           id="fitur"
-          className="py-16 sm:py-20 bg-slate-50/70 border-t border-slate-100"
+          className="py-12 sm:py-16 lg:py-20 bg-white px-4 sm:px-6 lg:px-8"
         >
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
-            <div className="max-w-xl space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-blue-700">
-                Keunggulan AnyConverter
+          <div className="max-w-[1380px] mx-auto space-y-10">
+            {/* Section Header */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="max-w-xl space-y-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#1245FF] text-xs font-bold tracking-wide">
+                  Keunggulan AnyConverter
+                </span>
+                <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-slate-950 leading-[1.08]">
+                  Dirancang untuk konversi PDF ke Excel tanpa celah
+                </h2>
+              </div>
+              <p className="text-sm sm:text-base text-slate-500 max-w-sm leading-relaxed">
+                Seluruh proses ekstraksi, rekonsiliasi saldo, hingga format
+                jurnal Excel berjalan otomatis dalam satu klik.
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                Konversi PDF ke Excel yang langsung siap audit
-              </h2>
             </div>
 
-            <div className="gsap-features-grid grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              <div className="gsap-feature-card p-6 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                  <Layers className="w-5 h-5" />
+            {/* Asymmetric 12-Col Bento Grid */}
+            <div className="gsap-features-grid grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Card 01 — Electric Blue Hero Gradient (col-span-7) */}
+              <div className="gsap-feature-card lg:col-span-7 relative overflow-hidden rounded-[28px] lg:rounded-[32px] p-7 sm:p-9 bg-gradient-to-br from-[#1245FF] via-[#2563eb] to-[#1e3a8a] text-white flex flex-col justify-between min-h-[270px] shadow-[0_18px_40px_-18px_rgba(18,69,255,0.45)]">
+                <div
+                  className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-white/10 blur-2xl"
+                  aria-hidden
+                />
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 flex items-center justify-center">
+                    <Layers className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="font-mono text-xs font-bold text-blue-200/90">
+                    01
+                  </span>
                 </div>
-                <h3 className="font-bold text-slate-950">
-                  Multi-Page &amp; Multi-Line
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Memotong header berulang otomatis dan menggabungkan deskripsi
-                  transaksi panjang menjadi satu baris bersih.
-                </p>
+
+                <div className="space-y-3 mt-8 max-w-lg relative z-10">
+                  <h3 className="text-2xl font-bold tracking-tight">
+                    Multi-Page &amp; Multi-Line Merging
+                  </h3>
+                  <p className="text-sm text-blue-100/90 leading-relaxed">
+                    Otomatis memotong header berulang halaman 2 dst, lalu
+                    menggabungkan deskripsi mutasi 3–6 baris menjadi satu baris
+                    bersih yang siap diaudit.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold">
+                      Auto-Split Debit / Kredit
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold">
+                      Lintas Halaman (1/7+)
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="gsap-feature-card p-6 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                  <Calculator className="w-5 h-5" />
+              {/* Card 02 — Obsidian Dark Card (col-span-5) */}
+              <div className="gsap-feature-card lg:col-span-5 relative overflow-hidden rounded-[28px] lg:rounded-[32px] p-7 sm:p-9 bg-slate-950 text-white flex flex-col justify-between min-h-[270px]">
+                <div
+                  className="pointer-events-none absolute -top-10 -right-10 w-44 h-44 rounded-full bg-emerald-500/20 blur-2xl"
+                  aria-hidden
+                />
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center">
+                    <Calculator className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    BALANCED 100%
+                  </span>
                 </div>
-                <h3 className="font-bold text-slate-950">Presisi Desimal</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Perhitungan tanpa selisih pembulatan dengan verifikasi status{" "}
-                  <strong>BALANCED</strong> otomatis terhadap saldo PDF.
-                </p>
+
+                <div className="space-y-3 mt-8 relative z-10">
+                  <h3 className="text-2xl font-bold tracking-tight">
+                    Presisi Desimal Penuh
+                  </h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Dihitung menggunakan{" "}
+                    <code className="text-emerald-300 text-xs">
+                      NUMERIC(18,2)
+                    </code>{" "}
+                    dan Decimal.js — bebas selisih pembulatan dan otomatis
+                    dicocokkan dengan saldo akhir PDF.
+                  </p>
+                </div>
               </div>
 
-              <div className="gsap-feature-card p-6 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5" />
+              {/* Card 03 — Soft Ice-Blue Tinted Card (col-span-5) */}
+              <div className="gsap-feature-card lg:col-span-5 rounded-[28px] lg:rounded-[32px] p-7 sm:p-9 bg-gradient-to-b from-[#eef4ff] to-[#e2ecff] border border-blue-200/70 text-slate-950 flex flex-col justify-between min-h-[260px]">
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-2xl bg-white text-[#1245FF] shadow-xs flex items-center justify-center">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <span className="font-mono text-xs font-bold text-blue-700/70">
+                    03
+                  </span>
                 </div>
-                <h3 className="font-bold text-slate-950">
-                  Klasifikasi Otomatis
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Simpan kata kunci sekali saja — setiap bulan berikutnya
-                  Klasifikasi Akun &amp; Keterangan terisi otomatis.
-                </p>
+
+                <div className="space-y-3 mt-6">
+                  <h3 className="text-2xl font-bold tracking-tight">
+                    Kamus Klasifikasi Cerdas
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Simpan aturan kata kunci sekali saja — bulan berikutnya
+                    Klasifikasi Akun &amp; Keterangan terisi otomatis.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    <span className="px-2.5 py-1 rounded-full bg-white text-slate-800 text-[11px] font-semibold shadow-2xs">
+                      BIAYA ADM → Beban
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-white text-emerald-700 text-[11px] font-semibold shadow-2xs">
+                      BUNGA → Pendapatan
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="gsap-feature-card p-6 rounded-2xl border border-slate-200/80 bg-white space-y-3 shadow-2xs">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                  <FileSpreadsheet className="w-5 h-5" />
+              {/* Card 04 — Crisp Editorial Card with Excel Formula Pill (col-span-7) */}
+              <div className="gsap-feature-card lg:col-span-7 rounded-[28px] lg:rounded-[32px] p-7 sm:p-9 bg-slate-50 border border-slate-200/90 text-slate-950 flex flex-col justify-between min-h-[260px]">
+                <div className="flex items-center justify-between">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white shadow-xs flex items-center justify-center">
+                    <FileSpreadsheet className="w-5 h-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 font-mono text-xs font-semibold text-blue-900">
+                    fx =F3-D4+E4
+                  </span>
                 </div>
-                <h3 className="font-bold text-slate-950">
-                  Formula &amp; Dropdown
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  File <code className="text-xs">.xlsx</code> langsung dilengkapi
-                  header rapi, Freeze Pane, rumus saldo dinamis, dan dropdown 7
-                  akun.
-                </p>
+
+                <div className="space-y-3 mt-6 max-w-xl">
+                  <h3 className="text-2xl font-bold tracking-tight">
+                    Excel (.xlsx) Berformula &amp; Dropdown Validated
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Langsung dilengkapi header biru pastel, highlight kuning
+                    Saldo Awal, Freeze Pane, rumus saldo dinamis di setiap
+                    baris, serta dropdown validasi 7 kategori akun.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
+                      AutoFilter A2:H2
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
+                      Freeze Pane Baris 3
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
+                      7 Klasifikasi Akun
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
