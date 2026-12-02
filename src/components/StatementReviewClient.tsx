@@ -264,40 +264,40 @@ export function StatementReviewClient({
       </div>
 
       {/* Balance Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-amber-900 uppercase tracking-wider">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium text-amber-900 uppercase tracking-wider">
             Saldo Awal
           </p>
-          <p className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-1">
+          <p className="text-sm sm:text-base lg:text-lg font-bold font-mono tabular-nums text-slate-900 mt-1 truncate">
             {formatCurrency(statement.opening_balance)}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">
             Total Debit
           </p>
-          <p className="text-lg font-bold font-mono tabular-nums text-rose-700 mt-1">
+          <p className="text-sm sm:text-base lg:text-lg font-bold font-mono tabular-nums text-rose-700 mt-1 truncate">
             {formatCurrency(totals.debit)}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">
             Total Kredit
           </p>
-          <p className="text-lg font-bold font-mono tabular-nums text-emerald-700 mt-1">
+          <p className="text-sm sm:text-base lg:text-lg font-bold font-mono tabular-nums text-emerald-700 mt-1 truncate">
             {formatCurrency(totals.credit)}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Saldo Akhir (Hitung)
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wider">
+            Saldo Akhir
           </p>
-          <p className="text-lg font-bold font-mono tabular-nums text-blue-950 mt-1">
+          <p className="text-sm sm:text-base lg:text-lg font-bold font-mono tabular-nums text-blue-950 mt-1 truncate">
             {formatCurrency(statement.closing_balance_calculated)}
           </p>
           {statement.closing_balance_pdf && (
-            <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
+            <p className="text-[10px] sm:text-[11px] text-slate-500 mt-0.5 font-mono truncate">
               PDF: {formatCurrency(statement.closing_balance_pdf)}
             </p>
           )}
@@ -351,8 +351,139 @@ export function StatementReviewClient({
         </div>
       )}
 
-      {/* Interactive Financial Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+      {/* Mobile / Tablet Card List (no horizontal scroll needed) */}
+      <div className="lg:hidden space-y-3">
+        {/* Opening Balance Card */}
+        <div className="bg-[#FFF2CC] border border-amber-200 rounded-2xl px-4 py-3 flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-900 tracking-wide">
+            SALDO AWAL
+          </span>
+          <span className="text-sm font-bold font-mono tabular-nums text-slate-900">
+            {formatCurrency(statement.opening_balance)}
+          </span>
+        </div>
+
+        {filteredTransactions.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+            Tidak ada transaksi yang cocok dengan filter pencarian.
+          </div>
+        ) : (
+          filteredTransactions.map((tx) => {
+            const saveState = savingIds[tx.id];
+            const isDebit = Boolean(tx.debit);
+            return (
+              <div
+                key={tx.id}
+                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs"
+              >
+                {/* Header: Row # + Date + Amount */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">
+                      #{tx.row_number}
+                    </span>
+                    <span className="text-xs font-mono text-slate-600">
+                      {formatDateShort(tx.transaction_date)}
+                    </span>
+                  </div>
+
+                  <div className="text-right">
+                    <p
+                      className={`text-sm font-bold font-mono tabular-nums ${
+                        isDebit ? "text-rose-700" : "text-emerald-700"
+                      }`}
+                    >
+                      {isDebit
+                        ? `- ${formatCurrency(tx.debit)}`
+                        : `+ ${formatCurrency(tx.credit)}`}
+                    </p>
+                    <p className="text-[10px] font-medium text-slate-400">
+                      {isDebit ? "Mutasi Debit" : "Mutasi Kredit"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Full Description */}
+                <p className="text-xs text-slate-800 leading-relaxed bg-slate-50/90 rounded-xl px-3 py-2 border border-slate-100">
+                  {tx.description}
+                </p>
+
+                {/* Running Balance */}
+                <div className="flex items-center justify-between text-xs px-1">
+                  <span className="text-slate-500 font-medium">
+                    Saldo Berjalan
+                  </span>
+                  <span className="font-mono tabular-nums font-semibold text-slate-900">
+                    {formatCurrency(tx.running_balance)}
+                  </span>
+                </div>
+
+                {/* Inline Classification & Note Controls */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                  <select
+                    value={tx.account_classification ?? ""}
+                    onChange={(e) =>
+                      void handleSaveField(tx.id, {
+                        account_classification:
+                          (e.target.value as AccountClassification) || null,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
+                  >
+                    <option value="">-- Pilih Klasifikasi Akun --</option>
+                    {ACCOUNT_CLASSIFICATIONS.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="relative flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      defaultValue={tx.note ?? ""}
+                      key={`m-${tx.id}-${tx.note ?? ""}`}
+                      placeholder="Tambah keterangan..."
+                      onBlur={(e) => {
+                        const nextVal = e.target.value.trim() || null;
+                        if (nextVal !== (tx.note ?? null)) {
+                          void handleSaveField(tx.id, { note: nextVal });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          (e.target as HTMLInputElement).blur();
+                        }
+                      }}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
+                    />
+                    {saveState === "saving" && (
+                      <Loader2 className="w-4 h-4 text-blue-700 animate-spin shrink-0" />
+                    )}
+                    {saveState === "saved" && (
+                      <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => openRuleModal(tx)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-full transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Simpan sebagai Aturan
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Interactive Financial Table */}
+      <div className="hidden lg:block bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm border-collapse">
             <thead>

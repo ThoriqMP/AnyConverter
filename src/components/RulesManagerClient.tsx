@@ -197,8 +197,142 @@ export function RulesManagerClient({ initialRules }: RulesManagerClientProps) {
         </div>
       </form>
 
-      {/* Rules List */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      {/* Mobile Card List */}
+      <div className="sm:hidden space-y-3">
+        {rules.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+            Belum ada aturan klasifikasi di workspace Anda.
+          </div>
+        ) : (
+          rules.map((rule) => {
+            const isEditing = editingId === rule.id && editDraft;
+            return (
+              <div
+                key={rule.id}
+                className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs"
+              >
+                {isEditing ? (
+                  <div className="space-y-2.5">
+                    <input
+                      type="text"
+                      value={editDraft.keyword}
+                      onChange={(e) =>
+                        setEditDraft({ ...editDraft, keyword: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl"
+                      placeholder="Keyword"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={editDraft.account_classification}
+                        onChange={(e) =>
+                          setEditDraft({
+                            ...editDraft,
+                            account_classification: e.target
+                              .value as AccountClassification,
+                          })
+                        }
+                        className="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white"
+                      >
+                        {ACCOUNT_CLASSIFICATIONS.map((cls) => (
+                          <option key={cls} value={cls}>
+                            {cls}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        value={editDraft.priority}
+                        onChange={(e) =>
+                          setEditDraft({
+                            ...editDraft,
+                            priority: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                        placeholder="Prioritas"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={editDraft.default_note}
+                      onChange={(e) =>
+                        setEditDraft({
+                          ...editDraft,
+                          default_note: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"
+                      placeholder="Keterangan default"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditDraft(null);
+                        }}
+                        className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-full"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void saveEdit(rule.id)}
+                        className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-full"
+                      >
+                        Simpan
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs font-bold text-slate-900 break-words">
+                          {rule.keyword}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {rule.default_note ?? "Tanpa keterangan default"}
+                        </p>
+                      </div>
+                      <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-900 border border-blue-200 shrink-0">
+                        {rule.account_classification}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <span className="text-[11px] text-slate-500 font-mono">
+                        Prioritas: <strong>{rule.priority}</strong>
+                      </span>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEdit(rule)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-900 bg-blue-50 rounded-full"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(rule.id)}
+                          className="p-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-full"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Rules List */}
+      <div className="hidden sm:block bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
