@@ -3,10 +3,16 @@ import path from "node:path";
 import crypto from "node:crypto";
 import type {
   AccountClassification,
+  DebtBranch,
+  DebtPayment,
+  DebtTransaction,
+  DebtVendor,
   MappingRule,
   Statement,
   StatementTransaction,
+  UserRole,
   Workspace,
+  WorkspacePlan,
 } from "@/types/database";
 
 const LOCAL_DIR = path.join(process.cwd(), ".local-dev");
@@ -20,11 +26,27 @@ export const LOCAL_USER = {
 
 const LOCAL_WORKSPACE_ID = "00000000-0000-4000-8000-000000000010";
 
+export interface LocalManagedUser {
+  user_id: string;
+  email: string;
+  workspace_id: string;
+  workspace_name: string;
+  plan: WorkspacePlan;
+  role: UserRole;
+  plan_activated_at: string | null;
+  plan_expires_at: string | null;
+}
+
 interface LocalDatabase {
   workspace: Workspace;
   mapping_rules: MappingRule[];
   statements: Statement[];
   statement_transactions: StatementTransaction[];
+  debt_branches: DebtBranch[];
+  debt_vendors: DebtVendor[];
+  debt_transactions: DebtTransaction[];
+  debt_payments: DebtPayment[];
+  managed_users?: LocalManagedUser[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -34,6 +56,10 @@ function createInitialDb(): LocalDatabase {
       id: LOCAL_WORKSPACE_ID,
       user_id: LOCAL_USER.id,
       name: "Local Dev Workspace",
+      plan: "PRO",
+      role: "ADMIN",
+      plan_activated_at: now,
+      plan_expires_at: null,
       created_at: now,
     },
     mapping_rules: [
@@ -94,6 +120,10 @@ function createInitialDb(): LocalDatabase {
     ],
     statements: [],
     statement_transactions: [],
+    debt_branches: [],
+    debt_vendors: [],
+    debt_transactions: [],
+    debt_payments: [],
   };
 }
 
@@ -114,7 +144,14 @@ function readDb(): LocalDatabase {
     return initial;
   }
   const raw = fs.readFileSync(DB_PATH, "utf-8");
-  return JSON.parse(raw) as LocalDatabase;
+  const parsed = JSON.parse(raw) as Partial<LocalDatabase>;
+  return {
+    ...(parsed as LocalDatabase),
+    debt_branches: parsed.debt_branches ?? [],
+    debt_vendors: parsed.debt_vendors ?? [],
+    debt_transactions: parsed.debt_transactions ?? [],
+    debt_payments: parsed.debt_payments ?? [],
+  };
 }
 
 function writeDb(db: LocalDatabase) {
@@ -123,7 +160,96 @@ function writeDb(db: LocalDatabase) {
 }
 
 export function localGetWorkspace(): Workspace {
-  return readDb().workspace;
+  const ws = readDb().workspace;
+  return {
+    ...ws,
+    plan: ws.plan ?? "PRO",
+    role: ws.role ?? "ADMIN",
+    plan_activated_at: ws.plan_activated_at ?? ws.created_at,
+    plan_expires_at: ws.plan_expires_at ?? null,
+  };
+}
+
+export function localListManagedUsers(): LocalManagedUser[] {
+  const db = readDb();
+  const primary: LocalManagedUser = {
+    user_id: db.workspace.user_id,
+    email: LOCAL_USER.email,
+    workspace_id: db.workspace.id,
+    workspace_name: db.workspace.name,
+    plan: db.workspace.plan ?? "PRO",
+    role: db.workspace.role ?? "ADMIN",
+    plan_activated_at: db.workspace.plan_activated_at ?? db.workspace.created_at,
+    plan_expires_at: db.workspace.plan_expires_at ?? null,
+  };
+  const extras = (db.managed_users ?? []).filter(
+    (u) => u.email.toLowerCase() !== LOCAL_USER.email.toLowerCase()
+  );
+  return [primary, ...extras];
+}
+
+export function localUpsertManagedUser(input: {
+  email: string;
+  workspace_name?: string;
+  plan: WorkspacePlan;
+  role?: UserRole;
+  plan_expires_at: string | null;
+}): LocalManagedUser {
+  const db = readDb();
+  const emailLower = input.email.trim().toLowerCase();
+  const now = new Date().toISOString();
+
+  if (emailLower === LOCAL_USER.email.toLowerCase()) {
+    db.workspace = {
+      ...db.workspace,
+      ...(input.workspace_name ? { name: input.workspace_name } : {}),
+      plan: input.plan,
+      role: input.role ?? db.workspace.role ?? "ADMIN",
+      plan_activated_at: input.plan === "PRO" ? now : null,
+      plan_expires_at: input.plan === "PRO" ? input.plan_expires_at : null,
+    };
+    writeDb(db);
+    return {
+      user_id: db.workspace.user_id,
+      email: LOCAL_USER.email,
+      workspace_id: db.workspace.id,
+      workspace_name: db.workspace.name,
+      plan: db.workspace.plan ?? "PRO",
+      role: db.workspace.role ?? "ADMIN",
+      plan_activated_at: db.workspace.plan_activated_at ?? null,
+      plan_expires_at: db.workspace.plan_expires_at ?? null,
+    };
+  }
+
+  const list = db.managed_users ?? [];
+  const idx = list.findIndex((u) => u.email.toLowerCase() === emailLower);
+  const updated: LocalManagedUser =
+    idx >= 0
+      ? {
+          ...list[idx],
+          ...(input.workspace_name ? { workspace_name: input.workspace_name } : {}),
+          plan: input.plan,
+          role: input.role ?? list[idx].role,
+          plan_activated_at: input.plan === "PRO" ? now : null,
+          plan_expires_at: input.plan === "PRO" ? input.plan_expires_at : null,
+        }
+      : {
+          user_id: crypto.randomUUID(),
+          email: emailLower,
+          workspace_id: crypto.randomUUID(),
+          workspace_name: input.workspace_name?.trim() || `Workspace ${emailLower.split("@")[0]}`,
+          plan: input.plan,
+          role: input.role ?? "USER",
+          plan_activated_at: input.plan === "PRO" ? now : null,
+          plan_expires_at: input.plan === "PRO" ? input.plan_expires_at : null,
+        };
+
+  if (idx >= 0) list[idx] = updated;
+  else list.unshift(updated);
+
+  db.managed_users = list;
+  writeDb(db);
+  return updated;
 }
 
 export function localListRules(): MappingRule[] {
@@ -313,4 +439,197 @@ export function localDeleteStatement(statementId: string): boolean {
   }
 
   return true;
+}
+
+// -----------------------------------------------------------------------------
+// KARTU UTANG LOCAL STORE
+// -----------------------------------------------------------------------------
+
+export function localListDebtBranches(): DebtBranch[] {
+  const db = readDb();
+  return [...db.debt_branches].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at)
+  );
+}
+
+export function localGetDebtBranch(branchId: string): {
+  branch: DebtBranch;
+  vendors: DebtVendor[];
+  transactions: DebtTransaction[];
+  payments: DebtPayment[];
+} | null {
+  const db = readDb();
+  const branch = db.debt_branches.find((b) => b.id === branchId);
+  if (!branch) return null;
+  const vendors = db.debt_vendors
+    .filter((v) => v.branch_id === branchId)
+    .sort((a, b) => a.vendor_name.localeCompare(b.vendor_name));
+  const transactions = db.debt_transactions.filter(
+    (t) => t.branch_id === branchId
+  );
+  const txIds = new Set(transactions.map((t) => t.id));
+  const payments = db.debt_payments.filter((p) => txIds.has(p.transaction_id));
+  return { branch, vendors, transactions, payments };
+}
+
+export function localCreateDebtBranch(input: {
+  name: string;
+  company_name?: string | null;
+  description?: string | null;
+  currency?: string;
+}): DebtBranch {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const branch: DebtBranch = {
+    id: crypto.randomUUID(),
+    workspace_id: db.workspace.id,
+    name: input.name,
+    company_name: input.company_name ?? null,
+    description: input.description ?? null,
+    currency: input.currency || "IDR",
+    created_at: now,
+    updated_at: now,
+  };
+  db.debt_branches.push(branch);
+  writeDb(db);
+  return branch;
+}
+
+export function localDeleteDebtBranch(branchId: string): boolean {
+  const db = readDb();
+  const exists = db.debt_branches.some((b) => b.id === branchId);
+  if (!exists) return false;
+  const txIds = new Set(
+    db.debt_transactions
+      .filter((t) => t.branch_id === branchId)
+      .map((t) => t.id)
+  );
+  db.debt_branches = db.debt_branches.filter((b) => b.id !== branchId);
+  db.debt_vendors = db.debt_vendors.filter((v) => v.branch_id !== branchId);
+  db.debt_transactions = db.debt_transactions.filter(
+    (t) => t.branch_id !== branchId
+  );
+  db.debt_payments = db.debt_payments.filter(
+    (p) => !txIds.has(p.transaction_id)
+  );
+  writeDb(db);
+  return true;
+}
+
+export function localCreateDebtVendor(
+  input: Omit<DebtVendor, "id" | "created_at" | "updated_at">
+): DebtVendor {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const vendor: DebtVendor = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: now,
+    updated_at: now,
+  };
+  db.debt_vendors.push(vendor);
+  writeDb(db);
+  return vendor;
+}
+
+export function localUpdateDebtVendor(
+  vendorId: string,
+  patch: Partial<Omit<DebtVendor, "id" | "branch_id" | "created_at">>
+): DebtVendor | null {
+  const db = readDb();
+  const idx = db.debt_vendors.findIndex((v) => v.id === vendorId);
+  if (idx === -1) return null;
+  const updated: DebtVendor = {
+    ...db.debt_vendors[idx],
+    ...patch,
+    updated_at: new Date().toISOString(),
+  };
+  db.debt_vendors[idx] = updated;
+  writeDb(db);
+  return updated;
+}
+
+export function localCreateDebtTransaction(
+  input: Omit<DebtTransaction, "id" | "created_at" | "updated_at">
+): DebtTransaction {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const tx: DebtTransaction = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: now,
+    updated_at: now,
+  };
+  db.debt_transactions.push(tx);
+  writeDb(db);
+  return tx;
+}
+
+export function localUpdateDebtTransaction(
+  txId: string,
+  patch: Partial<Omit<DebtTransaction, "id" | "branch_id" | "created_at">>
+): DebtTransaction | null {
+  const db = readDb();
+  const idx = db.debt_transactions.findIndex((t) => t.id === txId);
+  if (idx === -1) return null;
+  const updated: DebtTransaction = {
+    ...db.debt_transactions[idx],
+    ...patch,
+    updated_at: new Date().toISOString(),
+  };
+  db.debt_transactions[idx] = updated;
+  writeDb(db);
+  return updated;
+}
+
+export function localDeleteDebtTransaction(txId: string): boolean {
+  const db = readDb();
+  const exists = db.debt_transactions.some((t) => t.id === txId);
+  if (!exists) return false;
+  db.debt_transactions = db.debt_transactions.filter((t) => t.id !== txId);
+  db.debt_payments = db.debt_payments.filter((p) => p.transaction_id !== txId);
+  writeDb(db);
+  return true;
+}
+
+export function localBulkInsertDebtData(
+  branchId: string,
+  vendors: Array<Omit<DebtVendor, "id" | "branch_id" | "created_at" | "updated_at">>,
+  transactionsByVendorIndex: Array<{
+    vendorIndex: number;
+    tx: Omit<DebtTransaction, "id" | "branch_id" | "vendor_id" | "created_at" | "updated_at">;
+  }>
+): { vendorsInserted: number; transactionsInserted: number } {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const createdVendors: DebtVendor[] = vendors.map((v) => ({
+    ...v,
+    id: crypto.randomUUID(),
+    branch_id: branchId,
+    created_at: now,
+    updated_at: now,
+  }));
+
+  const createdTxs: DebtTransaction[] = transactionsByVendorIndex
+    .filter((item) => createdVendors[item.vendorIndex])
+    .map((item) => ({
+      ...item.tx,
+      id: crypto.randomUUID(),
+      branch_id: branchId,
+      vendor_id: createdVendors[item.vendorIndex].id,
+      created_at: now,
+      updated_at: now,
+    }));
+
+  db.debt_vendors.push(...createdVendors);
+  db.debt_transactions.push(...createdTxs);
+  const bIdx = db.debt_branches.findIndex((b) => b.id === branchId);
+  if (bIdx !== -1) {
+    db.debt_branches[bIdx].updated_at = now;
+  }
+  writeDb(db);
+  return {
+    vendorsInserted: createdVendors.length,
+    transactionsInserted: createdTxs.length,
+  };
 }

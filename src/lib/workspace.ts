@@ -71,3 +71,26 @@ export async function requireWorkspace(): Promise<{
     workspace: createdWorkspace as Workspace,
   };
 }
+
+export function isWorkspacePro(workspace: Workspace): boolean {
+  if ((workspace.plan ?? "FREE") !== "PRO") return false;
+  if (workspace.plan_expires_at) {
+    return new Date(workspace.plan_expires_at).getTime() > Date.now();
+  }
+  return true;
+}
+
+export function isAdminUser(
+  email: string | undefined,
+  workspace: Workspace
+): boolean {
+  if (workspace.role === "ADMIN") return true;
+  const adminEmails = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (email && adminEmails.includes(email.toLowerCase())) {
+    return true;
+  }
+  return false;
+}

@@ -10,10 +10,18 @@ export const ACCOUNT_CLASSIFICATIONS = [
 
 export type AccountClassification = (typeof ACCOUNT_CLASSIFICATIONS)[number];
 
+export type WorkspacePlan = "FREE" | "PRO";
+
+export type UserRole = "USER" | "ADMIN";
+
 export interface Workspace {
   id: string;
   user_id: string;
   name: string;
+  plan?: WorkspacePlan;
+  role?: UserRole;
+  plan_activated_at?: string | null;
+  plan_expires_at?: string | null;
   created_at: string;
 }
 
@@ -55,5 +63,107 @@ export interface StatementTransaction {
   running_balance: string;
   account_classification: AccountClassification | null;
   note: string | null;
+  created_at: string;
+}
+
+export type DebtTaxType = "PPN" | "NON_PPN";
+
+export const DEBT_DOCUMENT_TYPES = [
+  "INVOICE",
+  "INVOICE_FAKTUR_PAJAK",
+  "KWITANSI",
+  "NOTA",
+  "PROFORMA",
+] as const;
+
+export type DebtDocumentType = string;
+
+export const DEBT_CATEGORY_PRESETS = [
+  "Gas & Cryogenic",
+  "Logistik & Ekspedisi",
+  "Otomotif & Armada",
+  "Jasa & Sewa Alat",
+  "Material & Teknik",
+  "Operasional & Umum",
+] as const;
+
+export type DebtStatus = "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE";
+
+export type AgingBucket =
+  | "NOT_DUE"
+  | "0_30"
+  | "31_60"
+  | "61_90"
+  | "OVER_90";
+
+export interface DebtBranch {
+  id: string;
+  workspace_id: string;
+  name: string;
+  company_name: string | null;
+  description: string | null;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DebtVendor {
+  id: string;
+  branch_id: string;
+  sheet_name: string | null;
+  vendor_name: string;
+  category: string;
+  tax_type: DebtTaxType;
+  address: string | null;
+  phone: string | null;
+  bank_name: string | null;
+  bank_account_holder: string | null;
+  bank_account_number: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DebtTransaction {
+  id: string;
+  branch_id: string;
+  vendor_id: string;
+  category: string;
+  document_type?: DebtDocumentType;
+  tax_invoice_no?: string | null;
+  row_no: number | null;
+  invoice_no: string | null;
+  invoice_date: string | null; // YYYY-MM-DD
+  invoice_received_date: string | null; // YYYY-MM-DD
+  invoice_receipt_note: string | null;
+  qty: string | null;
+  unit: string | null;
+  product_name: string;
+  unit_price: string;
+  amount: string;
+  ppn_rate: string;
+  ppn_amount: string;
+  pph_type: string | null;
+  pph_amount: string;
+  other_fee: string;
+  bank_admin_fee: string;
+  total_amount: string;
+  payment_date: string | null; // YYYY-MM-DD
+  payment_amount: string;
+  outstanding_balance: string;
+  arrival_date: string | null; // YYYY-MM-DD
+  due_date: string | null; // YYYY-MM-DD
+  shift_to: string | null;
+  notes: string | null;
+  status: DebtStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DebtPayment {
+  id: string;
+  transaction_id: string;
+  payment_date: string; // YYYY-MM-DD
+  amount: string;
+  notes: string | null;
   created_at: string;
 }
