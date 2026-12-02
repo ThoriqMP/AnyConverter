@@ -3,17 +3,26 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Loader2, AlertCircle } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  Loader2,
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isLocalDevMode } from "@/lib/dev-mode";
 import { localSignInAction } from "@/app/actions/auth";
-import { AppLogo } from "@/components/AppLogo";
+import { AuthSplitShell } from "@/components/AuthSplitShell";
 
 export default function LoginPage() {
   const router = useRouter();
   const localDev = isLocalDevMode();
   const [email, setEmail] = useState(localDev ? "dev@anyconverter.local" : "");
   const [password, setPassword] = useState(localDev ? "dev123456" : "");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -55,92 +64,103 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8 space-y-6">
-        <div className="space-y-2 text-center">
-          <Link href="/" className="inline-flex items-center justify-center">
-            <AppLogo size="lg" />
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Masuk ke AnyConverter
-          </h1>
-          <p className="text-sm text-slate-500">
-            Akses Personal Workspace konversi e-Statement BCA Anda
-          </p>
+    <AuthSplitShell
+      badgeText="Masuk Akun"
+      title="Selamat datang kembali"
+      subtitle="Masuk ke Personal Workspace AnyConverter Anda untuk mulai mengonversi PDF ke Excel."
+    >
+      {error && (
+        <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="email"
+            className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
+          >
+            Email
+          </label>
+          <div className="relative">
+            <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="finance@perusahaan.com"
+              className="w-full pl-10 pr-4 py-3 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1245FF]/20 focus:border-[#1245FF] transition-all"
+            />
+          </div>
         </div>
 
-        {error && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                id="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="finance@perusahaan.com"
-                className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                id="password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 px-4 bg-blue-900 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        <div className="space-y-1.5">
+          <label
+            htmlFor="password"
+            className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {loading ? "Memverifikasi..." : "Masuk"}
-          </button>
-        </form>
+            Password
+          </label>
+          <div className="relative">
+            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full pl-10 pr-11 py-3 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1245FF]/20 focus:border-[#1245FF] transition-all"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+            >
+              {showPassword ? (
+                <EyeOff className="w-4 h-4" />
+              ) : (
+                <Eye className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
 
-        <p className="text-center text-sm text-slate-600">
-          Belum punya akun?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-blue-900 hover:underline"
-          >
-            Daftar sekarang
-          </Link>
-        </p>
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3.5 px-5 bg-slate-950 text-white text-sm font-semibold rounded-full hover:bg-slate-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Memverifikasi...
+            </>
+          ) : (
+            <>
+              Masuk ke Workspace
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </form>
+
+      <div className="pt-2 text-center text-sm text-slate-500">
+        Belum punya akun?{" "}
+        <Link
+          href="/register"
+          className="font-semibold text-[#1245FF] hover:underline"
+        >
+          Daftar gratis sekarang
+        </Link>
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }
