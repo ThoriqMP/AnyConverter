@@ -312,6 +312,111 @@ export async function recordDebtPaymentAction(input: {
   return { transaction: updated as DebtTransaction };
 }
 
+export async function updateDebtTransactionAction(input: {
+  branchId: string;
+  transactionId: string;
+  vendor_id: string;
+  category: string;
+  document_type?: DebtDocumentType;
+  tax_invoice_no?: string;
+  invoice_no?: string;
+  invoice_date?: string;
+  invoice_received_date?: string;
+  due_date?: string;
+  product_name: string;
+  qty?: number | string;
+  unit?: string;
+  unit_price?: number | string;
+  ppn_rate?: number | string;
+  pph_type?: string;
+  pph_rate?: number | string;
+  other_fee?: number | string;
+  bank_admin_fee?: number | string;
+  notes?: string;
+}): Promise<{ transaction?: DebtTransaction; error?: string }> {
+  await requireWorkspace();
+  if (!input.vendor_id) return { error: "Vendor wajib dipilih." };
+  if (!input.product_name.trim()) return { error: "Nama produk/jasa wajib diisi." };
+
+  let existingPaid = "0";
+  if (isLocalDevMode()) {
+    const data = localGetDebtBranch(input.branchId);
+    const existing = data?.transactions.find((t) => t.id === input.transactionId);
+    if (!existing) return { error: "Transaksi tidak ditemukan." };
+    existingPaid = existing.payment_amount;
+  } else {
+    const supabase = await createClient();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("debt_transactions")
+      .select("payment_amount")
+      .eq("id", input.transactionId)
+      .eq("branch_id", input.branchId)
+      .single();
+    if (fetchErr || !existing) return { error: "Transaksi tidak ditemukan." };
+    existingPaid = String(existing.payment_amount ?? "0");
+  }
+
+  const computed = computeDebtTransactionFields({
+    qty: input.qty ?? 1,
+    unit_price: input.unit_price ?? 0,
+    ppn_rate: input.ppn_rate ?? 11,
+    pph_rate: input.pph_rate ?? 0,
+    other_fee: input.other_fee ?? 0,
+    bank_admin_fee: input.bank_admin_fee ?? 0,
+    payment_amount: existingPaid,
+    due_date: input.due_date || null,
+  });
+
+  const pphRateNum = Number(input.pph_rate ?? 0);
+  const resolvedPphType =
+    input.pph_type?.trim() || (pphRateNum > 0 ? `PPh ${pphRateNum}%` : null);
+
+  const patch = {
+    vendor_id: input.vendor_id,
+    category: input.category.trim() || "Umum",
+    document_type: input.document_type ?? "INVOICE",
+    tax_invoice_no: input.tax_invoice_no?.trim() || null,
+    invoice_no: input.invoice_no?.trim() || null,
+    invoice_date: input.invoice_date || null,
+    invoice_received_date: input.invoice_received_date || null,
+    due_date: input.due_date || null,
+    product_name: input.product_name.trim(),
+    qty: new Decimal(input.qty || 1).toFixed(4),
+    unit: input.unit?.trim() || null,
+    unit_price: new Decimal(input.unit_price || 0).toFixed(2),
+    amount: computed.amount,
+    ppn_rate: new Decimal(input.ppn_rate ?? 11).toFixed(2),
+    ppn_amount: computed.ppn_amount,
+    pph_type: resolvedPphType,
+    pph_amount: computed.pph_amount,
+    other_fee: new Decimal(input.other_fee || 0).toFixed(2),
+    bank_admin_fee: new Decimal(input.bank_admin_fee || 0).toFixed(2),
+    total_amount: computed.total_amount,
+    outstanding_balance: computed.outstanding_balance,
+    notes: input.notes?.trim() || null,
+    status: computed.status,
+  };
+
+  if (isLocalDevMode()) {
+    const updated = localUpdateDebtTransaction(input.transactionId, patch);
+    revalidatePath(`/kartu-utang/${input.branchId}`);
+    return { transaction: updated ?? undefined };
+  }
+
+  const supabase = await createClient();
+  const { data: updated, error: updErr } = await supabase
+    .from("debt_transactions")
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq("id", input.transactionId)
+    .eq("branch_id", input.branchId)
+    .select("*")
+    .single();
+
+  if (updErr) return { error: updErr.message };
+  revalidatePath(`/kartu-utang/${input.branchId}`);
+  return { transaction: updated as DebtTransaction };
+}
+
 export async function deleteDebtTransactionAction(
   branchId: string,
   transactionId: string

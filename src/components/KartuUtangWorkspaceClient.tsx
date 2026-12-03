@@ -14,6 +14,7 @@ import {
   FileSpreadsheet,
   Filter,
   Loader2,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -27,6 +28,7 @@ import {
   createDebtVendorAction,
   deleteDebtTransactionAction,
   recordDebtPaymentAction,
+  updateDebtTransactionAction,
 } from "@/app/actions/kartu-utang";
 import {
   AGING_BUCKET_LABELS,
@@ -133,7 +135,8 @@ export function KartuUtangWorkspaceClient({
   const [vBankAccount, setVBankAccount] = useState("");
   const [vSaving, setVSaving] = useState(false);
 
-  // Transaction form
+  // Transaction form (create & edit)
+  const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [txVendorId, setTxVendorId] = useState("");
   const [txCategory, setTxCategory] = useState("");
   const [txDocType, setTxDocType] = useState<DebtDocumentType>("INVOICE");
@@ -358,11 +361,99 @@ export function KartuUtangWorkspaceClient({
     }
   }
 
+  function openCreateTransactionModal() {
+    setEditingTxId(null);
+    const first = vendors[0];
+    setTxVendorId(first?.id ?? "");
+    setTxCategory(first?.category ?? "Umum");
+    setTxPpnRate(first?.tax_type === "PPN" ? "11" : "0");
+    setTxDocType(
+      first?.tax_type === "PPN" ? "INVOICE_FAKTUR_PAJAK" : "INVOICE"
+    );
+    setShowCustomDocType(false);
+    setTxTaxInvoiceNo("");
+    setTxInvoiceNo("");
+    const today = new Date().toISOString().slice(0, 10);
+    setTxInvoiceDate(today);
+    setTxInvoiceReceivedDate(today);
+    setTxPaymentTerm("30");
+    setTxDueDate(addDaysIso(today, 30));
+    setTxProduct("");
+    setTxQty("1");
+    setTxUnit("");
+    setTxUnitPrice("");
+    setTxPphRate("0");
+    setTxOtherFee("0");
+    setTxNotes("");
+    setShowTxModal(true);
+  }
+
+  function openEditTransactionModal(tx: DebtTransaction) {
+    setEditingTxId(tx.id);
+    setTxVendorId(tx.vendor_id);
+    setTxCategory(tx.category || "Umum");
+    const doc = tx.document_type ?? "INVOICE";
+    setTxDocType(doc);
+    setShowCustomDocType(!DEBT_DOCUMENT_TYPES.includes(doc as (typeof DEBT_DOCUMENT_TYPES)[number]));
+    setTxTaxInvoiceNo(tx.tax_invoice_no ?? "");
+    setTxInvoiceNo(tx.invoice_no ?? "");
+    setTxInvoiceDate(tx.invoice_date ?? "");
+    setTxInvoiceReceivedDate(tx.invoice_received_date ?? tx.invoice_date ?? "");
+    setTxPaymentTerm("CUSTOM");
+    setTxDueDate(tx.due_date ?? "");
+    setTxProduct(tx.product_name);
+    setTxQty(String(Number(tx.qty ?? 1)));
+    setTxUnit(tx.unit ?? "");
+    setTxUnitPrice(String(Number(tx.unit_price ?? 0)));
+    setTxPpnRate(String(Number(tx.ppn_rate ?? 0)));
+    const amt = Number(tx.amount ?? 0);
+    const pph = Number(tx.pph_amount ?? 0);
+    const inferredPphRate =
+      amt > 0 && pph > 0 ? Number(((pph / amt) * 100).toFixed(2)) : 0;
+    setTxPphRate(String(inferredPphRate));
+    setTxOtherFee(String(Number(tx.other_fee ?? 0)));
+    setTxNotes(tx.notes ?? "");
+    setShowTxModal(true);
+  }
+
   async function handleCreateTransaction(e: React.FormEvent) {
     e.preventDefault();
     if (!txVendorId || !txProduct.trim() || txSaving) return;
     setTxSaving(true);
     const v = vendorMap.get(txVendorId);
+
+    if (editingTxId) {
+      const res = await updateDebtTransactionAction({
+        branchId: branch.id,
+        transactionId: editingTxId,
+        vendor_id: txVendorId,
+        category: txCategory.trim() || v?.category || "Umum",
+        document_type: txDocType,
+        tax_invoice_no: txTaxInvoiceNo,
+        invoice_no: txInvoiceNo,
+        invoice_date: txInvoiceDate,
+        invoice_received_date: txInvoiceReceivedDate || undefined,
+        due_date: txDueDate || undefined,
+        product_name: txProduct,
+        qty: txQty,
+        unit: txUnit,
+        unit_price: txUnitPrice || 0,
+        ppn_rate: txPpnRate,
+        pph_rate: txPphRate,
+        other_fee: txOtherFee,
+        notes: txNotes,
+      });
+      setTxSaving(false);
+      if (res.transaction) {
+        setTransactions((prev) =>
+          prev.map((t) => (t.id === res.transaction!.id ? res.transaction! : t))
+        );
+        setEditingTxId(null);
+        setShowTxModal(false);
+      }
+      return;
+    }
+
     const res = await createDebtTransactionAction({
       branchId: branch.id,
       vendor_id: txVendorId,
@@ -520,14 +611,7 @@ export function KartuUtangWorkspaceClient({
 
           <button
             type="button"
-            onClick={() => {
-              if (!txVendorId && vendors[0]) {
-                setTxVendorId(vendors[0].id);
-                setTxCategory(vendors[0].category);
-                setTxPpnRate(vendors[0].tax_type === "PPN" ? "11" : "0");
-              }
-              setShowTxModal(true);
-            }}
+            onClick={openCreateTransactionModal}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#2F4A63] text-white hover:bg-[#131B2B] text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-4 h-4 shrink-0" />
@@ -1024,6 +1108,14 @@ export function KartuUtangWorkspaceClient({
                         )}
                         <button
                           type="button"
+                          onClick={() => openEditTransactionModal(tx)}
+                          className="p-1.5 rounded-xl text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+                          title="Edit"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => void handleDeleteTx(tx.id)}
                           className="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
                           title="Hapus"
@@ -1143,6 +1235,14 @@ export function KartuUtangWorkspaceClient({
                                   Bayar
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => openEditTransactionModal(tx)}
+                                className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+                                title="Edit"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => void handleDeleteTx(tx.id)}
@@ -1581,7 +1681,7 @@ export function KartuUtangWorkspaceClient({
           <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-slate-900">
-                Catat Transaksi Utang
+                {editingTxId ? "Edit Transaksi Utang" : "Catat Transaksi Utang"}
               </h2>
               <button
                 type="button"
@@ -2006,7 +2106,11 @@ export function KartuUtangWorkspaceClient({
                   disabled={txSaving}
                   className="px-4 py-2 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] cursor-pointer"
                 >
-                  {txSaving ? "Menyimpan..." : "Simpan Transaksi"}
+                  {txSaving
+                    ? "Menyimpan..."
+                    : editingTxId
+                      ? "Simpan Perubahan"
+                      : "Simpan Transaksi"}
                 </button>
               </div>
             </form>
