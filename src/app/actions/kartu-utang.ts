@@ -136,6 +136,7 @@ export async function createDebtTransactionAction(input: {
   tax_invoice_no?: string;
   invoice_no?: string;
   invoice_date?: string;
+  invoice_received_date?: string;
   due_date?: string;
   arrival_date?: string;
   product_name: string;
@@ -182,7 +183,7 @@ export async function createDebtTransactionAction(input: {
     row_no: null,
     invoice_no: input.invoice_no?.trim() || null,
     invoice_date: input.invoice_date || null,
-    invoice_received_date: null,
+    invoice_received_date: input.invoice_received_date || null,
     invoice_receipt_note: null,
     qty: new Decimal(input.qty || 1).toFixed(4),
     unit: input.unit?.trim() || null,

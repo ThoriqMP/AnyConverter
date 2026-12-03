@@ -431,7 +431,7 @@ export async function generateKartuUtangExcelBuffer(params: {
     const wsMaster = wb.addWorksheet("4. Master Transaksi");
     wsMaster.views = [{ state: "frozen", ySplit: 3 }];
 
-    wsMaster.mergeCells("A1:W1");
+    wsMaster.mergeCells("A1:X1");
     wsMaster.getCell("A1").value = `MASTER SELURUH TRANSAKSI KARTU UTANG — ${branch.name.toUpperCase()}`;
     wsMaster.getCell("A1").font = SECTION_FONT;
     wsMaster.getRow(1).height = 24;
@@ -446,6 +446,7 @@ export async function generateKartuUtangExcelBuffer(params: {
       "Pajak",
       "No. Invoice",
       "Tgl Invoice",
+      "Tgl Terima Invoice",
       "Jatuh Tempo",
       "Produk / Jasa",
       "Qty",
@@ -462,8 +463,8 @@ export async function generateKartuUtangExcelBuffer(params: {
       "Status",
       "Keterangan",
     ];
-    styleHeaderRow(mHeader, 23);
-    wsMaster.autoFilter = "A3:W3";
+    styleHeaderRow(mHeader, 24);
+    wsMaster.autoFilter = "A3:X3";
 
     const sortedTxs = [...transactions].sort((a, b) => {
       const va = vendorMap.get(a.vendor_id)?.vendor_name ?? "";
@@ -486,6 +487,7 @@ export async function generateKartuUtangExcelBuffer(params: {
         v?.tax_type === "NON_PPN" ? "Non-PPN" : "PPN",
         tx.invoice_no || "-",
         toExcelDate(tx.invoice_date),
+        toExcelDate(tx.invoice_received_date),
         toExcelDate(tx.due_date),
         tx.product_name,
         toNum(tx.qty),
@@ -498,18 +500,18 @@ export async function generateKartuUtangExcelBuffer(params: {
         toNum(tx.total_amount),
         toExcelDate(tx.payment_date),
         toNum(tx.payment_amount),
-        { formula: `R${rowNum}-T${rowNum}`, result: toNum(tx.outstanding_balance) },
+        { formula: `S${rowNum}-U${rowNum}`, result: toNum(tx.outstanding_balance) },
         DEBT_STATUS_LABELS[tx.status],
         tx.notes || "",
       ];
       r.height = 20;
-      for (let c = 1; c <= 23; c++) {
+      for (let c = 1; c <= 24; c++) {
         const cell = r.getCell(c);
-        cell.font = c === 21 ? BOLD_FONT : BODY_FONT;
+        cell.font = c === 22 ? BOLD_FONT : BODY_FONT;
         cell.border = THIN_BORDER;
         if (idx % 2 === 1) cell.fill = ZEBRA_FILL;
       }
-      r.getCell(22).fill =
+      r.getCell(23).fill =
         tx.status === "PAID"
           ? PAID_FILL
           : tx.status === "OVERDUE"
@@ -519,8 +521,9 @@ export async function generateKartuUtangExcelBuffer(params: {
       r.getCell(6).alignment = { horizontal: "center", vertical: "middle" };
       r.getCell(8).numFmt = DATE_FMT;
       r.getCell(9).numFmt = DATE_FMT;
-      r.getCell(19).numFmt = DATE_FMT;
-      [13, 14, 15, 16, 17, 18, 20, 21].forEach((c) => {
+      r.getCell(10).numFmt = DATE_FMT;
+      r.getCell(20).numFmt = DATE_FMT;
+      [14, 15, 16, 17, 18, 19, 21, 22].forEach((c) => {
         r.getCell(c).numFmt = CURRENCY_FMT;
         r.getCell(c).alignment = { horizontal: "right", vertical: "middle" };
       });
@@ -543,24 +546,25 @@ export async function generateKartuUtangExcelBuffer(params: {
         "",
         "",
         "",
-        { formula: `SUM(N4:N${lastRow})` },
+        "",
         { formula: `SUM(O4:O${lastRow})` },
         { formula: `SUM(P4:P${lastRow})` },
         { formula: `SUM(Q4:Q${lastRow})` },
         { formula: `SUM(R4:R${lastRow})` },
+        { formula: `SUM(S4:S${lastRow})` },
         "",
-        { formula: `SUM(T4:T${lastRow})` },
         { formula: `SUM(U4:U${lastRow})` },
+        { formula: `SUM(V4:V${lastRow})` },
         "",
         "",
       ];
       tr.height = 22;
-      for (let c = 1; c <= 23; c++) {
+      for (let c = 1; c <= 24; c++) {
         const cell = tr.getCell(c);
         cell.fill = TOTAL_ROW_FILL;
         cell.font = BOLD_FONT;
         cell.border = THIN_BORDER;
-        if ([14, 15, 16, 17, 18, 20, 21].includes(c)) {
+        if ([15, 16, 17, 18, 19, 21, 22].includes(c)) {
           cell.numFmt = CURRENCY_FMT;
           cell.alignment = { horizontal: "right", vertical: "middle" };
         }
