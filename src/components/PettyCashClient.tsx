@@ -5,6 +5,7 @@ import {
   Banknote,
   Check,
   CheckCircle2,
+  ChevronDown,
   FileDown,
   Filter,
   History,
@@ -13,9 +14,11 @@ import {
   PenLine,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Settings2,
   Share2,
+  SlidersHorizontal,
   Trash2,
   Upload,
   Vault,
@@ -96,11 +99,15 @@ export function PettyCashClient({
   initialVouchersByVault,
   initialLogsByVault,
   initialSettings,
+  defaultCreatorName = null,
+  defaultCreatorSignature = null,
 }: {
   initialVaults: PettyCashVault[];
   initialVouchersByVault: Record<string, PettyCashVoucherWithItems[]>;
   initialLogsByVault: Record<string, PettyCashVaultLog[]>;
   initialSettings: PettyCashPdfSettings;
+  defaultCreatorName?: string | null;
+  defaultCreatorSignature?: string | null;
 }) {
   const [vaults, setVaults] = useState<PettyCashVault[]>(initialVaults);
   const [selectedVaultId, setSelectedVaultId] = useState<string>(
@@ -121,6 +128,24 @@ export function PettyCashClient({
   const [filterClass, setFilterClass] = useState<string>("ALL");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const activeFilterCount =
+    (filterDirection !== "ALL" ? 1 : 0) +
+    (filterStatus !== "ALL" ? 1 : 0) +
+    (filterClass !== "ALL" ? 1 : 0) +
+    (dateFrom ? 1 : 0) +
+    (dateTo ? 1 : 0);
+  const hasAnyFilter = Boolean(search.trim()) || activeFilterCount > 0;
+
+  function resetFilters() {
+    setSearch("");
+    setFilterDirection("ALL");
+    setFilterStatus("ALL");
+    setFilterClass("ALL");
+    setDateFrom("");
+    setDateTo("");
+  }
 
   // Modals
   const [showVaultModal, setShowVaultModal] = useState(false);
@@ -232,13 +257,13 @@ export function PettyCashClient({
     setVcDesc("");
     setVcBudgetCode("");
     setVcClassification("Beban");
-    setVcCreatedBy("");
+    setVcCreatedBy(defaultCreatorName ?? "");
     setVcApprovedBy("");
     setVcStatus("APPROVED");
     setVcNotes("");
     setVcItems([{ description: "", amount: "" }]);
     setVcAttachments([]);
-    setVcCreatorSig(null);
+    setVcCreatorSig(defaultCreatorSignature ?? null);
     setVcError(null);
     setShowVoucherModal(true);
   }
@@ -704,73 +729,171 @@ export function PettyCashClient({
           </div>
 
           {/* Filter Toolbar */}
-          <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            <div className="relative lg:col-span-2">
-              <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari no. bukti, deskripsi, kode anggaran..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#A6C8E2] text-xs"
-              />
-            </div>
+          <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 sm:p-4 space-y-2.5">
+            {/* Row 1: Search + Mobile Filter Toggle + Desktop Date Range */}
+            <div className="flex items-center gap-2 md:grid md:grid-cols-12 md:gap-3">
+              <div className="relative flex-1 md:col-span-6">
+                <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari no. bukti, deskripsi, kode anggaran..."
+                  className="w-full h-9 pl-9 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    aria-label="Hapus pencarian"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#131B2B]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-            <div className="relative">
-              <Filter className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2" />
-              <select
-                value={filterDirection}
-                onChange={(e) =>
-                  setFilterDirection(e.target.value as "ALL" | PettyCashDirection)
-                }
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#A6C8E2] text-xs bg-white"
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                className={`md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
+                  showMobileFilters || activeFilterCount > 0
+                    ? "border-[#2F4A63] bg-[#2F4A63] text-white"
+                    : "border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63]"
+                }`}
               >
-                <option value="ALL">Semua Mutasi</option>
-                <option value="OUT">Kas Keluar</option>
-                <option value="IN">Kas Masuk</option>
-              </select>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                      showMobileFilters || activeFilterCount > 0
+                        ? "bg-white text-[#2F4A63]"
+                        : "bg-[#2F4A63] text-white"
+                    }`}
+                  >
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <div className="hidden md:flex md:col-span-6 items-center gap-2">
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  title="Dari Tanggal"
+                  className="h-9 flex-1 min-w-0 px-2.5 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63]"
+                />
+                <span className="text-xs font-medium text-[#5B91A3] shrink-0">
+                  s/d
+                </span>
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  title="Sampai Tanggal"
+                  className="h-9 flex-1 min-w-0 px-2.5 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63]"
+                />
+              </div>
             </div>
 
-            <select
-              value={filterStatus}
-              onChange={(e) =>
-                setFilterStatus(e.target.value as "ALL" | PettyCashVoucherStatus)
-              }
-              className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-xs bg-white font-semibold text-[#2F4A63]"
+            {/* Row 2: Dropdown Filters (+ Mobile Date Range & Reset) */}
+            <div
+              className={`${
+                showMobileFilters ? "grid" : "hidden"
+              } md:grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3 pt-1 md:pt-0`}
             >
-              <option value="ALL">Semua Status</option>
-              <option value="APPROVED">Disetujui</option>
-              <option value="DRAFT">Draft ({ledger.draftCount})</option>
-            </select>
+              <div className="relative col-span-1 md:col-span-3">
+                <Filter className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={filterDirection}
+                  onChange={(e) =>
+                    setFilterDirection(
+                      e.target.value as "ALL" | PettyCashDirection
+                    )
+                  }
+                  className="w-full h-9 appearance-none pl-8 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Mutasi</option>
+                  <option value="OUT">Kas Keluar</option>
+                  <option value="IN">Kas Masuk</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
 
-            <select
-              value={filterClass}
-              onChange={(e) => setFilterClass(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-xs bg-white"
-            >
-              <option value="ALL">Semua Klasifikasi</option>
-              {ACCOUNT_CLASSIFICATIONS.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <div className="relative col-span-1 md:col-span-3">
+                <select
+                  value={filterStatus}
+                  onChange={(e) =>
+                    setFilterStatus(
+                      e.target.value as "ALL" | PettyCashVoucherStatus
+                    )
+                  }
+                  className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs bg-white font-semibold text-[#2F4A63] focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Status</option>
+                  <option value="APPROVED">Disetujui</option>
+                  <option value="DRAFT">Draft ({ledger.draftCount})</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                title="Dari Tanggal"
-                className="w-full px-2 py-2 rounded-xl border border-[#A6C8E2] text-xs"
-              />
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                title="Sampai Tanggal"
-                className="w-full px-2 py-2 rounded-xl border border-[#A6C8E2] text-xs"
-              />
+              <div
+                className={`relative col-span-2 ${
+                  hasAnyFilter ? "md:col-span-4" : "md:col-span-6"
+                }`}
+              >
+                <select
+                  value={filterClass}
+                  onChange={(e) => setFilterClass(e.target.value)}
+                  className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Klasifikasi</option>
+                  {ACCOUNT_CLASSIFICATIONS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              <div className="col-span-2 grid grid-cols-2 gap-2 md:hidden">
+                <div>
+                  <label className="block text-[10px] font-semibold text-[#5B91A3] mb-1">
+                    Dari Tanggal
+                  </label>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold text-[#5B91A3] mb-1">
+                    Sampai Tanggal
+                  </label>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white"
+                  />
+                </div>
+              </div>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="col-span-2 md:col-span-2 h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/25 text-xs font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              )}
             </div>
           </div>
 

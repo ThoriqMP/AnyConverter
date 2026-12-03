@@ -6,23 +6,35 @@ import {
   LOCAL_AUTH_COOKIE,
   LOCAL_EMAIL_COOKIE,
 } from "@/lib/dev-mode";
-import { LOCAL_USER, localGetWorkspace } from "@/lib/local-store";
+import {
+  LOCAL_USER,
+  localGetWorkspace,
+  localListWorkspaces,
+} from "@/lib/local-store";
 import type { Workspace } from "@/types/database";
 
-export async function requireWorkspace(): Promise<{
+export const ACTIVE_WORKSPACE_COOKIE = "anyconverter_active_ws";
+
+export async function listUserWorkspaces(): Promise<{
   user: { id: string; email: string | undefined };
-  workspace: Workspace;
+  workspaces: Workspace[];
+  activeWorkspace: Workspace;
 }> {
+  const cookieStore = await cookies();
+  const activeWsId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
+
   if (isLocalDevMode()) {
-    const cookieStore = await cookies();
     if (cookieStore.get(LOCAL_AUTH_COOKIE)?.value !== "1") {
       redirect("/login");
     }
     const email =
       cookieStore.get(LOCAL_EMAIL_COOKIE)?.value ?? LOCAL_USER.email;
+    const workspaces = localListWorkspaces();
+    const activeWorkspace = localGetWorkspace(activeWsId);
     return {
       user: { id: LOCAL_USER.id, email },
-      workspace: localGetWorkspace(),
+      workspaces,
+      activeWorkspace,
     };
   }
 
@@ -36,40 +48,61 @@ export async function requireWorkspace(): Promise<{
     redirect("/login");
   }
 
-  const { data: existingWorkspace, error: wsError } = await supabase
+  const { data: existingWorkspaces, error: wsError } = await supabase
     .from("workspaces")
     .select("*")
     .eq("user_id", user.id)
-    .maybeSingle();
+    .order("created_at", { ascending: true });
 
-  if (!wsError && existingWorkspace) {
-    return {
-      user: { id: user.id, email: user.email },
-      workspace: existingWorkspace as Workspace,
-    };
+  let workspaces = (!wsError ? existingWorkspaces ?? [] : []) as Workspace[];
+
+  if (workspaces.length === 0) {
+    const { data: createdWorkspace, error: createError } = await supabase
+      .from("workspaces")
+      .insert({ user_id: user.id, name: "Personal Workspace" })
+      .select("*")
+      .single();
+
+    if (createError || !createdWorkspace) {
+      throw new Error(
+        `Gagal memuat Personal Workspace (${createError?.message ?? wsError?.message ?? "Unknown DB error"}).`
+      );
+    }
+    workspaces = [createdWorkspace as Workspace];
   }
 
-  // Fallback: if user existed before trigger was installed, create personal workspace now
-  const { data: createdWorkspace, error: createError } = await supabase
-    .from("workspaces")
-    .insert({ user_id: user.id, name: "Personal Workspace" })
-    .select("*")
-    .single();
+  // Inherit PRO / ADMIN status if any of the user's workspaces holds it
+  const proWs = workspaces.find((w) => isWorkspacePro(w));
+  const adminWs = workspaces.find((w) => w.role === "ADMIN");
+  const normalized = workspaces.map((w) => ({
+    ...w,
+    ...(proWs && !isWorkspacePro(w)
+      ? {
+          plan: proWs.plan,
+          plan_activated_at: proWs.plan_activated_at,
+          plan_expires_at: proWs.plan_expires_at,
+        }
+      : {}),
+    ...(adminWs && w.role !== "ADMIN" ? { role: adminWs.role } : {}),
+  }));
 
-  if (createError || !createdWorkspace) {
-    console.error("[requireWorkspace] Failed:", {
-      wsError: wsError?.message,
-      createError: createError?.message,
-    });
-    throw new Error(
-      `Gagal memuat Personal Workspace (${createError?.message ?? wsError?.message ?? "Unknown DB error"}). Pastikan SQL migration 001_init.sql sudah dijalankan di Supabase SQL Editor.`
-    );
-  }
+  const activeWorkspace =
+    (activeWsId ? normalized.find((w) => w.id === activeWsId) : undefined) ??
+    normalized[0];
 
   return {
     user: { id: user.id, email: user.email },
-    workspace: createdWorkspace as Workspace,
+    workspaces: normalized,
+    activeWorkspace,
   };
+}
+
+export async function requireWorkspace(): Promise<{
+  user: { id: string; email: string | undefined };
+  workspace: Workspace;
+}> {
+  const { user, activeWorkspace } = await listUserWorkspaces();
+  return { user, workspace: activeWorkspace };
 }
 
 export function isWorkspacePro(workspace: Workspace): boolean {

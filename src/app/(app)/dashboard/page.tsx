@@ -6,35 +6,88 @@ import {
   AlertTriangle,
   ArrowRight,
   Download,
+  WalletCards,
+  Banknote,
+  History,
+  UserCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { requireWorkspace } from "@/lib/workspace";
+import { isAdminUser, isWorkspacePro, requireWorkspace } from "@/lib/workspace";
 import { isLocalDevMode } from "@/lib/dev-mode";
-import { localListRules, localListStatements } from "@/lib/local-store";
+import {
+  localGetDebtBranch,
+  localListDebtBranches,
+  localListPettyCashVaults,
+  localListPettyCashVouchers,
+  localListRules,
+  localListStatements,
+} from "@/lib/local-store";
 import { PdfUploadDropzone } from "@/components/PdfUploadDropzone";
 import { ExportExcelButton } from "@/components/ExportExcelButton";
 import { formatCurrency, formatPeriod } from "@/lib/format";
-import type { Statement } from "@/types/database";
+import type {
+  PettyCashVault,
+  PettyCashVoucher,
+  Statement,
+} from "@/types/database";
 
 export default async function DashboardPage() {
   const { user, workspace } = await requireWorkspace();
   const localDev = isLocalDevMode();
+  const isPro = isWorkspacePro(workspace);
+  const isAdmin = isAdminUser(user.email, workspace);
 
   let statementsCount = 0;
   let rulesCount = 0;
   let recent: Statement[] = [];
+  let debtBranchCount = 0;
+  let totalDebtOutstanding = 0;
+  let vaultCount = 0;
+  let totalVaultBalance = 0;
 
   if (localDev) {
     const allStatements = localListStatements();
     statementsCount = allStatements.length;
     rulesCount = localListRules().length;
     recent = allStatements.slice(0, 5);
+
+    const branches = localListDebtBranches();
+    debtBranchCount = branches.length;
+    totalDebtOutstanding = branches.reduce((sum, b) => {
+      const detail = localGetDebtBranch(b.id);
+      const branchSum = (detail?.transactions ?? []).reduce(
+        (acc, t) => acc + Number(t.outstanding_balance || 0),
+        0
+      );
+      return sum + branchSum;
+    }, 0);
+
+    const vaults = localListPettyCashVaults();
+    vaultCount = vaults.length;
+    totalVaultBalance = vaults.reduce((sum, v) => {
+      const vouchers = localListPettyCashVouchers(v.id);
+      const net = vouchers
+        .filter((vc) => vc.status !== "DRAFT")
+        .reduce(
+          (acc, vc) =>
+            acc +
+            (vc.direction === "IN"
+              ? Number(vc.total_amount || 0)
+              : -Number(vc.total_amount || 0)),
+          Number(v.opening_balance || 0)
+        );
+      return sum + net;
+    }, 0);
   } else {
     const supabase = await createClient();
     const [
       { count: stmtCount },
       { count: ruleCount },
       { data: recentStatements },
+      { data: branchesData },
+      { data: vaultsData },
+      { data: vouchersData },
     ] = await Promise.all([
       supabase
         .from("statements")
@@ -50,74 +103,242 @@ export default async function DashboardPage() {
         .eq("workspace_id", workspace.id)
         .order("created_at", { ascending: false })
         .limit(5),
+      supabase
+        .from("debt_branches")
+        .select("id")
+        .eq("workspace_id", workspace.id),
+      supabase
+        .from("petty_cash_vaults")
+        .select("id, opening_balance")
+        .eq("workspace_id", workspace.id),
+      supabase
+        .from("petty_cash_vouchers")
+        .select("vault_id, direction, total_amount, status")
+        .eq("workspace_id", workspace.id),
     ]);
     statementsCount = stmtCount ?? 0;
     rulesCount = ruleCount ?? 0;
     recent = (recentStatements ?? []) as Statement[];
+
+    const branchIds = (branchesData ?? []).map((b: { id: string }) => b.id);
+    debtBranchCount = branchIds.length;
+    if (branchIds.length > 0) {
+      const { data: debtTx } = await supabase
+        .from("debt_transactions")
+        .select("outstanding_balance")
+        .in("branch_id", branchIds);
+      totalDebtOutstanding = (debtTx ?? []).reduce(
+        (acc, t: { outstanding_balance: number }) =>
+          acc + Number(t.outstanding_balance || 0),
+        0
+      );
+    }
+
+    const vaults = (vaultsData ?? []) as Pick<
+      PettyCashVault,
+      "id" | "opening_balance"
+    >[];
+    const vouchers = (vouchersData ?? []) as Pick<
+      PettyCashVoucher,
+      "vault_id" | "direction" | "total_amount" | "status"
+    >[];
+    vaultCount = vaults.length;
+    const openingSum = vaults.reduce(
+      (acc, v) => acc + Number(v.opening_balance || 0),
+      0
+    );
+    const mutasiSum = vouchers
+      .filter((vc) => vc.status !== "DRAFT")
+      .reduce(
+        (acc, vc) =>
+          acc +
+          (vc.direction === "IN"
+            ? Number(vc.total_amount || 0)
+            : -Number(vc.total_amount || 0)),
+        0
+      );
+    totalVaultBalance = openingSum + mutasiSum;
   }
 
+  const shortcutItems = [
+    {
+      href: "#converter",
+      title: "Converter PDF",
+      desc: "Upload BCA ke Excel",
+      icon: FileSpreadsheet,
+      bg: "bg-[#2F4A63] text-white",
+    },
+    {
+      href: "/kartu-utang",
+      title: "Kartu Utang",
+      desc: isPro ? `${debtBranchCount} cabang` : "Fitur Pro",
+      icon: WalletCards,
+      bg: "bg-[#619DC6] text-white",
+    },
+    {
+      href: "/petty-cash",
+      title: "Petty Cash",
+      desc: isPro ? `${vaultCount} brankas` : "Fitur Pro",
+      icon: Banknote,
+      bg: "bg-[#5B91A3] text-white",
+    },
+    {
+      href: "/history",
+      title: "Riwayat",
+      desc: `${statementsCount} dokumen`,
+      icon: History,
+      bg: "bg-[#A6C8E2]/40 text-[#2F4A63]",
+    },
+    {
+      href: "/profile",
+      title: "Aturan Akun",
+      desc: `${rulesCount} aturan di Profil`,
+      icon: BookOpenCheck,
+      bg: "bg-[#CFEAE0] text-[#2F4A63]",
+    },
+    {
+      href: "/profile",
+      title: "Profile",
+      desc: "Akun & Workspace",
+      icon: UserCircle2,
+      bg: "bg-[#A6C8E2]/40 text-[#2F4A63]",
+    },
+    ...(isAdmin
+      ? [
+          {
+            href: "/admin",
+            title: "Admin Panel",
+            desc: "Kelola user & plan",
+            icon: ShieldCheck,
+            bg: "bg-[#131B2B] text-white",
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5B91A3]">
+            Beranda
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#131B2B]">
             {workspace.name}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Unggah e-Statement PDF BCA untuk ekstraksi mutasi, klasifikasi akun,
-            dan ekspor Excel pembukuan.
+          <p className="text-sm text-[#5B91A3] mt-0.5">
+            Ringkasan seluruh aktivitas &amp; akses cepat ke semua menu workspace.
           </p>
         </div>
       </div>
 
-      {/* Summary Cards (2-col compact on mobile so upload zone fits above the fold) */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2">
+      {/* Summary Cards across all 3 features */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Link
+          href="/history"
+          className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2 hover:border-[#2F4A63] transition-colors"
+        >
           <div className="min-w-0">
-            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-slate-500 truncate">
-              Total Statement
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-[#5B91A3] truncate">
+              Statement PDF
             </p>
-            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-              {statementsCount ?? 0}
+            <p className="text-lg sm:text-2xl font-bold text-[#131B2B] mt-1 tabular-nums">
+              {statementsCount}
             </p>
           </div>
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-        </div>
+        </Link>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2">
+        <Link
+          href="/profile"
+          className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2 hover:border-[#2F4A63] transition-colors"
+        >
           <div className="min-w-0">
-            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-slate-500 truncate">
-              Aturan Aktif
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-[#5B91A3] truncate">
+              Aturan Akun
             </p>
-            <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-              {rulesCount ?? 0}
+            <p className="text-lg sm:text-2xl font-bold text-[#131B2B] mt-1 tabular-nums">
+              {rulesCount}
             </p>
           </div>
-          <Link
-            href="/rules"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center hover:bg-emerald-100 transition-colors shrink-0"
-            title="Kelola Aturan"
-          >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#CFEAE0] text-[#2F4A63] flex items-center justify-center shrink-0">
             <BookOpenCheck className="w-4 h-4 sm:w-5 sm:h-5" />
-          </Link>
-        </div>
+          </div>
+        </Link>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-center col-span-2 lg:col-span-1">
-          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-slate-500">
-            Isolasi Data Workspace
-          </p>
-          <p className="text-xs sm:text-sm font-semibold text-emerald-700 mt-1 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            Private RLS &amp; Encrypted Storage Aktif
-          </p>
-        </div>
+        <Link
+          href="/kartu-utang"
+          className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2 hover:border-[#2F4A63] transition-colors"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-[#5B91A3] truncate">
+              Sisa Utang ({debtBranchCount})
+            </p>
+            <p className="text-sm sm:text-lg font-bold text-[#131B2B] mt-1 tabular-nums truncate">
+              Rp {formatCurrency(totalDebtOutstanding)}
+            </p>
+          </div>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] flex items-center justify-center shrink-0">
+            <WalletCards className="w-4 h-4 sm:w-5 sm:h-5" />
+          </div>
+        </Link>
+
+        <Link
+          href="/petty-cash"
+          className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2 hover:border-[#2F4A63] transition-colors"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-[#5B91A3] truncate">
+              Saldo Kas ({vaultCount})
+            </p>
+            <p className="text-sm sm:text-lg font-bold text-[#131B2B] mt-1 tabular-nums truncate">
+              Rp {formatCurrency(totalVaultBalance)}
+            </p>
+          </div>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#CFEAE0] text-[#2F4A63] flex items-center justify-center shrink-0">
+            <Banknote className="w-4 h-4 sm:w-5 sm:h-5" />
+          </div>
+        </Link>
       </div>
 
-      {/* Upload Zone */}
+      {/* Shortcut Semua Menu */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-[#5B91A3]">
+          Shortcut Semua Menu
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+          {shortcutItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3.5 flex items-center gap-3 hover:border-[#2F4A63] hover:shadow-xs transition-all"
+              >
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#131B2B] truncate">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-[#5B91A3] truncate">
+                    {item.desc}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Upload Zone */}
+      <section id="converter" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold text-[#131B2B]">
           Konversi e-Statement Baru
         </h2>
         <PdfUploadDropzone userId={user.id} isLocalDev={localDev} />

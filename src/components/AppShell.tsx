@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  Home,
   History,
   BookOpenCheck,
   LogOut,
@@ -16,13 +17,17 @@ import {
   ChevronRight,
   Banknote,
   Pencil,
+  Plus,
+  FileSpreadsheet,
   Upload,
+  UserCircle2,
   X,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { updateWorkspaceProfileAction } from "@/app/actions/workspace";
 import { createClient } from "@/lib/supabase/client";
 import { AppLogo } from "@/components/AppLogo";
+import { AppTutorialModal } from "@/components/AppTutorialModal";
 
 interface AppShellProps {
   workspaceName: string;
@@ -37,9 +42,9 @@ interface AppShellProps {
 const NAV_ITEMS = [
   {
     href: "/dashboard",
-    label: "Dashboard",
-    shortLabel: "Dashboard",
-    icon: LayoutDashboard,
+    label: "Beranda",
+    shortLabel: "Beranda",
+    icon: Home,
   },
   {
     href: "/kartu-utang",
@@ -50,7 +55,7 @@ const NAV_ITEMS = [
   {
     href: "/petty-cash",
     label: "Petty Cash",
-    shortLabel: "Kas",
+    shortLabel: "Petty Cash",
     icon: Banknote,
   },
   {
@@ -60,11 +65,21 @@ const NAV_ITEMS = [
     icon: History,
   },
   {
-    href: "/rules",
-    label: "Aturan Klasifikasi",
-    shortLabel: "Aturan",
-    icon: BookOpenCheck,
+    href: "/profile",
+    label: "Profil & Akun",
+    shortLabel: "Profile",
+    icon: UserCircle2,
   },
+];
+
+const MOBILE_LEFT_NAV = [
+  { href: "/dashboard", label: "Beranda", icon: Home },
+  { href: "/kartu-utang", label: "Utang", icon: WalletCards },
+];
+
+const MOBILE_RIGHT_NAV = [
+  { href: "/petty-cash", label: "Petty Cash", icon: Banknote },
+  { href: "/profile", label: "Profile", icon: UserCircle2 },
 ];
 
 export function AppShell({
@@ -78,8 +93,10 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const isKartuUtangBranch = /^\/kartu-utang\/[^/]+$/.test(pathname);
   const [signingOut, setSigningOut] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [showQuickMenu, setShowQuickMenu] = useState(false);
 
   // Workspace Branding Modal
   const [wsName, setWsName] = useState(workspaceName);
@@ -133,14 +150,14 @@ export function AppShell({
 
   const visibleNavItems = isAdmin
     ? [
-        ...NAV_ITEMS,
-        {
-          href: "/admin",
-          label: "Admin Panel",
-          shortLabel: "Admin",
-          icon: ShieldCheck,
-        },
-      ]
+      ...NAV_ITEMS,
+      {
+        href: "/admin",
+        label: "Admin Panel",
+        shortLabel: "Admin",
+        icon: ShieldCheck,
+      },
+    ]
     : NAV_ITEMS;
 
   async function handleSignOut() {
@@ -161,9 +178,8 @@ export function AppShell({
     <div className="min-h-screen flex bg-[#F4F8FB] text-[#131B2B]">
       {/* Desktop Left Sidebar */}
       <aside
-        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 z-30 bg-[#131B2B] text-white border-r border-[#2F4A63]/60 transition-all duration-200 ${
-          collapsed ? "md:w-[72px]" : "md:w-64"
-        }`}
+        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 z-30 bg-[#131B2B] text-white border-r border-[#2F4A63]/60 transition-all duration-200 ${collapsed ? "md:w-[72px]" : "md:w-64"
+          }`}
       >
         {/* Floating 3D Rounded-Trapezoid Edge Handle */}
         <button
@@ -224,9 +240,8 @@ export function AppShell({
         </button>
 
         <div
-          className={`h-16 flex items-center border-b border-[#2F4A63]/60 ${
-            collapsed ? "justify-center px-2" : "px-4"
-          }`}
+          className={`h-16 flex items-center border-b border-[#2F4A63]/60 ${collapsed ? "justify-center px-2" : "px-4"
+            }`}
         >
           <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
             <AppLogo size="sm" />
@@ -255,31 +270,28 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
-                className={`flex items-center rounded-xl text-sm font-semibold transition-all ${
-                  collapsed
+                className={`flex items-center rounded-xl text-sm font-semibold transition-all ${collapsed
                     ? "justify-center p-2.5"
                     : "justify-between gap-2 px-3.5 py-2.5"
-                } ${
-                  active
+                  } ${active
                     ? "bg-[#2F4A63] text-white shadow-sm border border-[#619DC6]/40"
                     : "text-[#A6C8E2] hover:text-white hover:bg-[#2F4A63]/45"
-                }`}
+                  }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? "text-[#CFEAE0]" : "text-[#619DC6]"
-                    }`}
+                    className={`w-4 h-4 shrink-0 ${active ? "text-[#CFEAE0]" : "text-[#619DC6]"
+                      }`}
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!collapsed &&
                   (item.href === "/kartu-utang" || item.href === "/petty-cash") &&
                   !isPro && (
-                  <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[#CFEAE0] text-[#131B2B] shrink-0">
-                    PRO
-                  </span>
-                )}
+                    <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[#CFEAE0] text-[#131B2B] shrink-0">
+                      PRO
+                    </span>
+                  )}
               </Link>
             );
           })}
@@ -288,9 +300,8 @@ export function AppShell({
         <div className="p-2.5 border-t border-[#2F4A63]/60 space-y-2">
           <div
             title={collapsed ? `${wsName} (${isPro ? "PRO" : "FREE"})` : undefined}
-            className={`flex items-center rounded-xl bg-[#2F4A63]/45 border border-[#5B91A3]/30 ${
-              collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5"
-            }`}
+            className={`flex items-center rounded-xl bg-[#2F4A63]/45 border border-[#5B91A3]/30 ${collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5"
+              }`}
           >
             {wsLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -310,11 +321,10 @@ export function AppShell({
                   </p>
                   <div className="flex items-center gap-1 shrink-0">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        isPro
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${isPro
                           ? "bg-[#CFEAE0] text-[#131B2B]"
                           : "bg-[#131B2B] text-[#A6C8E2]"
-                      }`}
+                        }`}
                     >
                       {isPro ? "PRO" : "FREE"}
                     </span>
@@ -361,80 +371,174 @@ export function AppShell({
 
       {/* Right Content Wrapper */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
-          collapsed ? "md:pl-[72px]" : "md:pl-64"
-        }`}
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${collapsed ? "md:pl-[72px]" : "md:pl-64"
+          }`}
       >
-        {/* Mobile Slim Header */}
-        <header className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#A6C8E2]/60">
-          <div className="px-4 h-14 flex items-center justify-between gap-3">
-            <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
-              <AppLogo size="sm" />
-              <div className="leading-tight">
-                <span className="font-semibold text-base tracking-tight text-[#131B2B] block">
-                  AnyConverter
-                </span>
-                {isLocalDev && (
-                  <span className="text-[10px] font-semibold text-[#5B91A3] block">
-                    Local Dev
-                  </span>
-                )}
-              </div>
-            </Link>
-
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-[#2F4A63] hover:text-[#8E1523] hover:bg-red-50 disabled:opacity-60 rounded-full transition-colors cursor-pointer"
-              title="Keluar"
-            >
-              {signingOut ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <LogOut className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </header>
+        {/* Mobile Floating Logo Badge */}
+        <Link
+          href="/dashboard"
+          aria-label="Beranda AnyConverter"
+          className="md:hidden fixed top-3 left-3 z-30 p-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-[#A6C8E2]/80 shadow-[0_8px_20px_-6px_rgba(19,27,43,0.22)] hover:scale-105 transition-transform"
+        >
+          <AppLogo size="sm" />
+        </Link>
 
         {/* Main Content */}
         <main
-          className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-28 md:py-8 ${
-            collapsed ? "max-w-full" : "max-w-7xl"
-          }`}
+          className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-28 md:py-8 ${collapsed ? "max-w-full" : "max-w-7xl"
+            }`}
         >
           {children}
         </main>
       </div>
 
-      {/* Mobile Full-Rounded Floating Bottom Navigation Dock */}
-      <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-3 pointer-events-none">
-        <nav
-          aria-label="Navigasi utama mobile"
-          className="pointer-events-auto mx-auto w-full max-w-lg rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] p-1.5 flex items-center justify-between gap-1"
+      {/* Mobile Quick Action Sheet (3 Fitur Utama) */}
+      {!isKartuUtangBranch && showQuickMenu && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center pb-24 px-4"
+          onClick={() => setShowQuickMenu(false)}
         >
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-full text-[11px] leading-none font-semibold transition-all duration-200 ${
-                  active
-                    ? "bg-[#2F4A63] text-white shadow-sm"
-                    : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
-                }`}
+          <div
+            className="w-full max-w-md bg-white rounded-3xl border border-[#A6C8E2] shadow-2xl p-4 space-y-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-1 pb-1">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#5B91A3]">
+                  Akses Cepat Fitur
+                </p>
+                <p className="text-sm font-bold text-[#131B2B]">
+                  Pilih fitur yang ingin dibuka
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQuickMenu(false)}
+                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"
+                aria-label="Tutup menu cepat"
               >
-                <Icon className="w-5 h-5 shrink-0" />
-                <span className="truncate max-w-full">{item.shortLabel}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <Link
+              href="/dashboard#converter"
+              onClick={() => setShowQuickMenu(false)}
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#2F4A63] text-white flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#131B2B]">
+                  Converter Rekening Koran
+                </p>
+                <p className="text-xs text-[#5B91A3]">
+                  Upload PDF BCA & ekspor ke Excel pembukuan
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/kartu-utang"
+              onClick={() => setShowQuickMenu(false)}
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#619DC6] text-white flex items-center justify-center shrink-0">
+                <WalletCards className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#131B2B]">Kartu Utang</p>
+                <p className="text-xs text-[#5B91A3]">
+                  Kelola cabang, vendor, tagihan & pelunasan utang
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/petty-cash"
+              onClick={() => setShowQuickMenu(false)}
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#5B91A3] text-white flex items-center justify-center shrink-0">
+                <Banknote className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#131B2B]">Petty Cash</p>
+                <p className="text-xs text-[#5B91A3]">
+                  Catat mutasi kas kecil, brankas & bukti PDF TTD
+                </p>
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Full-Rounded Floating Bottom Navigation Dock (5 Slots + Center Quick Action) */}
+      {!isKartuUtangBranch && (
+        <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-3 pointer-events-none">
+          <nav
+            aria-label="Navigasi utama mobile"
+            className="pointer-events-auto relative mx-auto w-full max-w-lg rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] px-2 py-1.5 grid grid-cols-5 items-center gap-1"
+          >
+            {MOBILE_LEFT_NAV.map((item) => {
+              const Icon = item.icon;
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setShowQuickMenu(false)}
+                  className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold transition-all duration-200 ${active
+                      ? "bg-[#2F4A63] text-white shadow-sm"
+                      : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                    }`}
+                >
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span className="truncate max-w-full">{item.label}</span>
+                </Link>
+              );
+            })}
+
+            {/* Center Quick Action (+) Button */}
+            <div className="flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setShowQuickMenu((prev) => !prev)}
+                aria-label="Akses cepat fitur"
+                aria-expanded={showQuickMenu}
+                className={`-mt-6 w-13 h-13 rounded-full flex items-center justify-center shadow-[0_10px_24px_-4px_rgba(19,27,43,0.45)] border-4 border-[#F4F8FB] transition-transform duration-200 cursor-pointer ${showQuickMenu
+                    ? "bg-[#131B2B] text-white rotate-45"
+                    : "bg-[#2F4A63] text-white hover:bg-[#131B2B]"
+                  }`}
+              >
+                <Plus className="w-6 h-6" />
+              </button>
+            </div>
+
+            {MOBILE_RIGHT_NAV.map((item) => {
+              const Icon = item.icon;
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setShowQuickMenu(false)}
+                  className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold transition-all duration-200 ${active
+                      ? "bg-[#2F4A63] text-white shadow-sm"
+                      : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                    }`}
+                >
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <span className="truncate max-w-full">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
 
       {/* Modal Edit Nama & Logo Workspace */}
       {showWsModal && (
@@ -524,6 +628,8 @@ export function AppShell({
           </div>
         </div>
       )}
+      {/* One-time In-App Tutorial Walkthrough */}
+      <AppTutorialModal userEmail={userEmail} />
     </div>
   );
 }

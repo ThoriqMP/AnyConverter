@@ -215,27 +215,27 @@ export function KartuUtangBranchesClient({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
           {branches.map((branch) => (
             <div
               key={branch.id}
-              className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-5 flex flex-col justify-between hover:border-[#619DC6] transition-colors shadow-xs"
+              className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 sm:p-5 flex flex-col justify-between hover:border-[#619DC6] transition-colors shadow-xs"
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] flex items-center justify-center shrink-0">
-                      <Building2 className="w-4 h-4" />
+                <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] flex items-center justify-center shrink-0">
+                      <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                     <div className="min-w-0">
                       <Link
                         href={`/kartu-utang/${branch.id}`}
-                        className="font-bold text-[#131B2B] hover:text-[#2F4A63] truncate block"
+                        className="text-xs sm:text-base font-bold text-[#131B2B] hover:text-[#2F4A63] line-clamp-2 sm:truncate block leading-snug"
                       >
                         {branch.name}
                       </Link>
                       {branch.company_name && (
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-[11px] sm:text-xs text-slate-500 truncate mt-0.5">
                           {branch.company_name}
                         </p>
                       )}
@@ -245,37 +245,37 @@ export function KartuUtangBranchesClient({
                     type="button"
                     disabled={deletingId === branch.id}
                     onClick={() => void handleDelete(branch.id, branch.name)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                    className="p-1 sm:p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
                     title="Hapus Branch"
                   >
                     {deletingId === branch.id ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
                     ) : (
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     )}
                   </button>
                 </div>
 
                 {branch.description && (
-                  <p className="text-xs text-slate-500 mt-3 line-clamp-2">
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-2 sm:mt-3 line-clamp-2">
                     {branch.description}
                   </p>
                 )}
 
-                <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">
+                <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-medium">
                       Sisa Saldo Utang
                     </p>
-                    <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                    <p className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums mt-0.5 truncate">
                       {formatCurrency(branch.totalOutstanding, { currency: branch.currency })}
                     </p>
                   </div>
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">
+                  <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-medium">
                       Vendor / Transaksi
                     </p>
-                    <p className="text-sm font-semibold text-slate-700 tabular-nums mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-700 tabular-nums mt-0.5">
                       {branch.vendorCount} / {branch.transactionCount}
                     </p>
                   </div>
@@ -284,9 +284,10 @@ export function KartuUtangBranchesClient({
 
               <Link
                 href={`/kartu-utang/${branch.id}`}
-                className="mt-4 inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-[#A6C8E2]/25 hover:bg-[#2F4A63] text-[#2F4A63] hover:text-white text-xs font-semibold transition-colors"
+                className="mt-3 sm:mt-4 inline-flex items-center justify-center gap-1.5 w-full py-1.5 sm:py-2 rounded-xl bg-[#A6C8E2]/25 hover:bg-[#2F4A63] text-[#2F4A63] hover:text-white text-[11px] sm:text-xs font-semibold transition-colors"
               >
-                Buka Dashboard Branch
+                <span className="sm:hidden">Buka Branch</span>
+                <span className="hidden sm:inline">Buka Dashboard Branch</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>

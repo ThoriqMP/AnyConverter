@@ -19,6 +19,11 @@ export interface Workspace {
   user_id: string;
   name: string;
   logo_data_url?: string | null;
+  owner_full_name?: string | null;
+  owner_job_title?: string | null;
+  owner_phone?: string | null;
+  owner_avatar_data_url?: string | null;
+  default_signature_data_url?: string | null;
   plan?: WorkspacePlan;
   role?: UserRole;
   plan_activated_at?: string | null;

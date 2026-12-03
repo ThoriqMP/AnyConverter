@@ -46,6 +46,7 @@ export interface LocalManagedUser {
 
 interface LocalDatabase {
   workspace: Workspace;
+  workspaces?: Workspace[];
   mapping_rules: MappingRule[];
   statements: Statement[];
   statement_transactions: StatementTransaction[];
@@ -160,6 +161,12 @@ function readDb(): LocalDatabase {
   const parsed = JSON.parse(raw) as Partial<LocalDatabase>;
   return {
     ...(parsed as LocalDatabase),
+    workspaces:
+      parsed.workspaces && parsed.workspaces.length > 0
+        ? parsed.workspaces
+        : parsed.workspace
+          ? [parsed.workspace]
+          : [],
     debt_branches: parsed.debt_branches ?? [],
     debt_vendors: parsed.debt_vendors ?? [],
     debt_transactions: parsed.debt_transactions ?? [],
@@ -178,11 +185,15 @@ function writeDb(db: LocalDatabase) {
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
 }
 
-export function localGetWorkspace(): Workspace {
-  const ws = readDb().workspace;
+function normalizeLocalWorkspace(ws: Workspace): Workspace {
   return {
     ...ws,
     logo_data_url: ws.logo_data_url ?? null,
+    owner_full_name: ws.owner_full_name ?? null,
+    owner_job_title: ws.owner_job_title ?? null,
+    owner_phone: ws.owner_phone ?? null,
+    owner_avatar_data_url: ws.owner_avatar_data_url ?? null,
+    default_signature_data_url: ws.default_signature_data_url ?? null,
     plan: ws.plan ?? "PRO",
     role: ws.role ?? "ADMIN",
     plan_activated_at: ws.plan_activated_at ?? ws.created_at,
@@ -190,20 +201,90 @@ export function localGetWorkspace(): Workspace {
   };
 }
 
-export function localUpdateWorkspaceProfile(input: {
+export function localListWorkspaces(): Workspace[] {
+  const db = readDb();
+  const list =
+    db.workspaces && db.workspaces.length > 0 ? db.workspaces : [db.workspace];
+  return list.map(normalizeLocalWorkspace);
+}
+
+export function localGetWorkspace(activeId?: string): Workspace {
+  const list = localListWorkspaces();
+  if (activeId) {
+    const found = list.find((w) => w.id === activeId);
+    if (found) return found;
+  }
+  return list[0];
+}
+
+export function localCreateWorkspace(input: {
   name: string;
   logo_data_url?: string | null;
 }): Workspace {
   const db = readDb();
-  db.workspace = {
-    ...db.workspace,
+  const primary = localGetWorkspace();
+  const now = new Date().toISOString();
+  const created: Workspace = {
+    ...primary,
+    id: crypto.randomUUID(),
     name: input.name,
+    logo_data_url: input.logo_data_url ?? null,
+    created_at: now,
+  };
+  const list = localListWorkspaces();
+  db.workspaces = [...list, created];
+  writeDb(db);
+  return normalizeLocalWorkspace(created);
+}
+
+export function localUpdateWorkspaceProfile(
+  input: {
+    name?: string;
+    logo_data_url?: string | null;
+    owner_full_name?: string | null;
+    owner_job_title?: string | null;
+    owner_phone?: string | null;
+    owner_avatar_data_url?: string | null;
+    default_signature_data_url?: string | null;
+  },
+  workspaceId?: string
+): Workspace {
+  const db = readDb();
+  const list = localListWorkspaces();
+  const targetId = workspaceId || db.workspace.id;
+  const idx = list.findIndex((w) => w.id === targetId);
+  const target = idx >= 0 ? list[idx] : list[0];
+
+  const updated: Workspace = {
+    ...target,
+    ...(input.name !== undefined ? { name: input.name } : {}),
     ...(input.logo_data_url !== undefined
       ? { logo_data_url: input.logo_data_url }
       : {}),
+    ...(input.owner_full_name !== undefined
+      ? { owner_full_name: input.owner_full_name }
+      : {}),
+    ...(input.owner_job_title !== undefined
+      ? { owner_job_title: input.owner_job_title }
+      : {}),
+    ...(input.owner_phone !== undefined
+      ? { owner_phone: input.owner_phone }
+      : {}),
+    ...(input.owner_avatar_data_url !== undefined
+      ? { owner_avatar_data_url: input.owner_avatar_data_url }
+      : {}),
+    ...(input.default_signature_data_url !== undefined
+      ? { default_signature_data_url: input.default_signature_data_url }
+      : {}),
   };
+
+  if (idx >= 0) list[idx] = updated;
+  db.workspaces = list;
+  if (db.workspace.id === updated.id) {
+    db.workspace = updated;
+  }
   writeDb(db);
-  return localGetWorkspace();
+  return normalizeLocalWorkspace(updated);
 }
 
 export function localListManagedUsers(): LocalManagedUser[] {

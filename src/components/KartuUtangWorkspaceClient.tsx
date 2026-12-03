@@ -10,13 +10,16 @@ import {
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   Download,
   FileSpreadsheet,
   Filter,
   Loader2,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
+  SlidersHorizontal,
   Trash2,
   Upload,
   Users,
@@ -112,6 +115,24 @@ export function KartuUtangWorkspaceClient({
   const [selectedTax, setSelectedTax] = useState<"ALL" | DebtTaxType>("ALL");
   const [selectedStatus, setSelectedStatus] = useState<"ALL" | DebtStatus>("ALL");
   const [sortBy, setSortBy] = useState<SortField>("vendor_asc");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const activeFilterCount =
+    (searchCategory.trim() ? 1 : 0) +
+    (selectedCategory !== "ALL" ? 1 : 0) +
+    (selectedTax !== "ALL" ? 1 : 0) +
+    (selectedStatus !== "ALL" ? 1 : 0) +
+    (sortBy !== "vendor_asc" ? 1 : 0);
+  const hasAnyFilter = Boolean(searchVendor.trim()) || activeFilterCount > 0;
+
+  function resetTxFilters() {
+    setSearchVendor("");
+    setSearchCategory("");
+    setSelectedCategory("ALL");
+    setSelectedTax("ALL");
+    setSelectedStatus("ALL");
+    setSortBy("vendor_asc");
+  }
 
   // Import / Export states
   const [importing, setImporting] = useState(false);
@@ -632,8 +653,8 @@ export function KartuUtangWorkspaceClient({
         </div>
       )}
 
-      {/* Sub-navigation Tabs */}
-      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto pb-px -mx-4 px-4 sm:mx-0 sm:px-0">
+      {/* Sub-navigation Tabs (Desktop) */}
+      <div className="hidden md:flex items-center gap-1 border-b border-slate-200 overflow-x-auto pb-px">
         {(
           [
             { key: "dashboard", label: "Analitik", fullLabel: "Dashboard Analitik", icon: BarChart3 },
@@ -664,11 +685,10 @@ export function KartuUtangWorkspaceClient({
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                active
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${active
                   ? "border-[#2F4A63] text-[#131B2B]"
                   : "border-transparent text-[#5B91A3] hover:text-[#2F4A63]"
-              }`}
+                }`}
             >
               <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="sm:hidden">{tab.label}</span>
@@ -936,92 +956,172 @@ export function KartuUtangWorkspaceClient({
       {activeTab === "transactions" && (
         <div className="space-y-4">
           {/* Filter & Search Toolbar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchVendor}
-                onChange={(e) => setSearchVendor(e.target.value)}
-                placeholder="Search by Vendor..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-              />
-            </div>
+          <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 sm:p-4 space-y-2.5">
+            {/* Row 1: Search Vendor + Mobile Filter Toggle + Desktop Search Category */}
+            <div className="flex items-center gap-2 md:grid md:grid-cols-12 md:gap-3">
+              <div className="relative flex-1 md:col-span-6">
+                <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchVendor}
+                  onChange={(e) => setSearchVendor(e.target.value)}
+                  placeholder="Search by Vendor..."
+                  className="w-full h-9 pl-9 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+                />
+                {searchVendor && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchVendor("")}
+                    aria-label="Hapus pencarian vendor"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#131B2B]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchCategory}
-                onChange={(e) => setSearchCategory(e.target.value)}
-                placeholder="Search by Kategori..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900"
-              />
-            </div>
-
-            <div className="relative">
-              <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20"
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                className={`md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${showMobileFilters || activeFilterCount > 0
+                    ? "border-[#2F4A63] bg-[#2F4A63] text-white"
+                    : "border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63]"
+                  }`}
               >
-                <option value="ALL">Semua Kategori</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-white text-[#2F4A63]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <div className="hidden md:block md:col-span-6 relative">
+                <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchCategory}
+                  onChange={(e) => setSearchCategory(e.target.value)}
+                  placeholder="Search by Kategori..."
+                  className="w-full h-9 pl-9 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+                />
+                {searchCategory && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchCategory("")}
+                    aria-label="Hapus pencarian kategori"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#131B2B]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <select
-              value={selectedTax}
-              onChange={(e) =>
-                setSelectedTax(e.target.value as "ALL" | DebtTaxType)
-              }
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20"
+            {/* Row 2: Dropdowns & Sort */}
+            <div
+              className={`${showMobileFilters ? "grid" : "hidden"
+                } md:grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3 pt-1 md:pt-0`}
             >
-              <option value="ALL">Semua Pajak</option>
-              <option value="PPN">PPN</option>
-              <option value="NON_PPN">Non-PPN</option>
-            </select>
+              <div className="col-span-2 md:hidden relative">
+                <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchCategory}
+                  onChange={(e) => setSearchCategory(e.target.value)}
+                  placeholder="Search by Kategori..."
+                  className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+                />
+              </div>
 
-            <select
-              value={selectedStatus}
-              onChange={(e) =>
-                setSelectedStatus(e.target.value as "ALL" | DebtStatus)
-              }
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-900/20"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="UNPAID">Belum Lunas</option>
-              <option value="PARTIAL">Sebagian</option>
-              <option value="OVERDUE">Jatuh Tempo</option>
-              <option value="PAID">Lunas</option>
-            </select>
+              <div className="relative col-span-1 md:col-span-3">
+                <Filter className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="w-full h-9 appearance-none pl-8 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Kategori</option>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
 
-            <div className="relative">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortField)}
-                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-900/20"
+              <div className="relative col-span-1 md:col-span-2">
+                <select
+                  value={selectedTax}
+                  onChange={(e) =>
+                    setSelectedTax(e.target.value as "ALL" | DebtTaxType)
+                  }
+                  className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Pajak</option>
+                  <option value="PPN">PPN</option>
+                  <option value="NON_PPN">Non-PPN</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              <div className="relative col-span-1 md:col-span-3">
+                <select
+                  value={selectedStatus}
+                  onChange={(e) =>
+                    setSelectedStatus(e.target.value as "ALL" | DebtStatus)
+                  }
+                  className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="ALL">Semua Status</option>
+                  <option value="UNPAID">Belum Lunas</option>
+                  <option value="PARTIAL">Sebagian</option>
+                  <option value="OVERDUE">Jatuh Tempo</option>
+                  <option value="PAID">Lunas</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              <div
+                className={`relative col-span-1 ${hasAnyFilter ? "md:col-span-3" : "md:col-span-4"
+                  }`}
               >
-                <option value="vendor_asc">Sort Vendor (A–Z)</option>
-                <option value="vendor_desc">Sort Vendor (Z–A)</option>
-                <option value="invoice_date_desc">Tgl Invoice Terbaru</option>
-                <option value="due_date_asc">Jatuh Tempo Terdekat</option>
-                <option value="outstanding_desc">Sisa Saldo Terbesar</option>
-                <option value="total_desc">Total Tagihan Terbesar</option>
-              </select>
+                <ArrowUpDown className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortField)}
+                  className="w-full h-9 appearance-none pl-8 pr-8 rounded-xl border border-[#A6C8E2] text-xs bg-white font-semibold text-[#2F4A63] focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+                >
+                  <option value="vendor_asc">Sort Vendor (A–Z)</option>
+                  <option value="vendor_desc">Sort Vendor (Z–A)</option>
+                  <option value="invoice_date_desc">Tgl Invoice Terbaru</option>
+                  <option value="due_date_asc">Jatuh Tempo Terdekat</option>
+                  <option value="outstanding_desc">Sisa Saldo Terbesar</option>
+                  <option value="total_desc">Total Tagihan Terbesar</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={resetTxFilters}
+                  className="col-span-2 md:col-span-1 h-9 inline-flex items-center justify-center gap-1 px-2.5 rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/25 text-xs font-semibold cursor-pointer"
+                  title="Reset Filter"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="md:hidden">Reset</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Mobile Card List (Transactions) */}
-          <div className="md:hidden space-y-3">
+          {/* Mobile Card List (Transactions - 2 Columns) */}
+          <div className="md:hidden grid grid-cols-2 gap-2.5">
             {filteredTransactions.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-400">
+              <div className="col-span-2 bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-400">
                 Tidak ada transaksi yang sesuai filter.
               </div>
             ) : (
@@ -1038,90 +1138,87 @@ export function KartuUtangWorkspaceClient({
                 return (
                   <div
                     key={tx.id}
-                    className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5"
+                    className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 flex flex-col justify-between gap-2"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1.5 min-w-0">
+                      <span
+                        className={`inline-flex px-1.5 py-0.5 rounded-full text-[9px] font-semibold border ${statusBadge}`}
+                      >
+                        {DEBT_STATUS_LABELS[tx.status]}
+                      </span>
+
                       <div className="min-w-0">
                         <button
                           type="button"
                           onClick={() => setSelectedVendorId(tx.vendor_id)}
-                          className="text-sm font-bold text-slate-900 hover:text-blue-900 text-left truncate block w-full"
+                          className="text-xs font-bold text-slate-900 hover:text-[#2F4A63] text-left line-clamp-2 leading-snug w-full"
                         >
                           {v?.vendor_name ?? "-"}
                         </button>
-                        <p className="text-[11px] text-slate-500">
-                          {tx.category || v?.category || "Umum"} •{" "}
-                          <span className="font-mono">{tx.invoice_no || "-"}</span>
+                        <p className="text-[10px] text-slate-500 truncate mt-0.5 font-mono">
+                          {tx.invoice_no || "-"}
                         </p>
                       </div>
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${statusBadge}`}
-                      >
-                        {DEBT_STATUS_LABELS[tx.status]}
-                      </span>
+
+                      <p className="text-[11px] text-slate-600 line-clamp-2 leading-snug">
+                        {tx.product_name}
+                      </p>
                     </div>
 
-                    <p className="text-xs text-slate-700 line-clamp-2">
-                      {tx.product_name}
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">
-                          Tgl / Jatuh Tempo
-                        </span>
-                        <span className="text-slate-700">
-                          {tx.invoice_date || "-"} / {tx.due_date || "-"}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block">
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <div className="min-w-0">
+                        <span className="text-[9px] uppercase tracking-wider text-slate-400 block">
                           Saldo Utang
                         </span>
-                        <span className="font-bold text-slate-900 tabular-nums">
+                        <span className="text-xs font-bold text-slate-900 tabular-nums block truncate">
                           {formatCurrency(Number(tx.outstanding_balance), {
                             currency: branch.currency,
                           })}
                         </span>
+                        <span className="text-[10px] text-slate-400 tabular-nums block truncate">
+                          Total:{" "}
+                          {formatCurrency(Number(tx.total_amount), {
+                            currency: branch.currency,
+                          })}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block truncate">
+                          Tempo: {tx.due_date || "-"}
+                        </span>
                       </div>
-                    </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <span className="text-[11px] text-slate-500 tabular-nums">
-                        Total:{" "}
-                        {formatCurrency(Number(tx.total_amount), {
-                          currency: branch.currency,
-                        })}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {Number(tx.outstanding_balance) > 0.01 && (
+                      <div className="flex items-center justify-between gap-1">
+                        {Number(tx.outstanding_balance) > 0.01 ? (
                           <button
                             type="button"
                             onClick={() => {
                               setPayingTx(tx);
                               setPayAmount(tx.outstanding_balance);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white text-[11px] font-semibold cursor-pointer"
                           >
                             Bayar
                           </button>
+                        ) : (
+                          <span />
                         )}
-                        <button
-                          type="button"
-                          onClick={() => openEditTransactionModal(tx)}
-                          className="p-1.5 rounded-xl text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
-                          title="Edit"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteTx(tx.id)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                          title="Hapus"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditTransactionModal(tx)}
+                            className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+                            title="Edit"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteTx(tx.id)}
+                            className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                            title="Hapus"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1320,59 +1417,59 @@ export function KartuUtangWorkspaceClient({
           </div>
 
           <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                <tr>
-                  <th className="px-4 py-3">Nama Vendor</th>
-                  <th className="px-3 py-3">Kategori</th>
-                  <th className="px-3 py-3 text-center">Pajak</th>
-                  <th className="px-3 py-3 text-center">Invoice</th>
-                  <th className="px-3 py-3 text-right">Total Tagihan</th>
-                  <th className="px-3 py-3 text-right">Sudah Dibayar</th>
-                  <th className="px-3 py-3 text-right">Sisa Saldo Utang</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {analytics.vendorSummaries.map((v) => (
-                  <tr key={v.vendor_id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {v.vendor_name}
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{v.category}</td>
-                    <td className="px-3 py-3 text-center">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
-                        {v.tax_type === "NON_PPN" ? "Non-PPN" : "PPN"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-center tabular-nums">
-                      {v.invoice_count}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums">
-                      {formatCurrency(v.total_amount, { currency: branch.currency })}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-emerald-700">
-                      {formatCurrency(v.paid_amount, { currency: branch.currency })}
-                    </td>
-                    <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
-                      {formatCurrency(v.outstanding_balance, { currency: branch.currency })}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedVendorId(v.vendor_id)}
-                        className="px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/50 font-semibold cursor-pointer"
-                      >
-                        Lihat Detail
-                      </button>
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                  <tr>
+                    <th className="px-4 py-3">Nama Vendor</th>
+                    <th className="px-3 py-3">Kategori</th>
+                    <th className="px-3 py-3 text-center">Pajak</th>
+                    <th className="px-3 py-3 text-center">Invoice</th>
+                    <th className="px-3 py-3 text-right">Total Tagihan</th>
+                    <th className="px-3 py-3 text-right">Sudah Dibayar</th>
+                    <th className="px-3 py-3 text-right">Sisa Saldo Utang</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {analytics.vendorSummaries.map((v) => (
+                    <tr key={v.vendor_id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        {v.vendor_name}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{v.category}</td>
+                      <td className="px-3 py-3 text-center">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                          {v.tax_type === "NON_PPN" ? "Non-PPN" : "PPN"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center tabular-nums">
+                        {v.invoice_count}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums">
+                        {formatCurrency(v.total_amount, { currency: branch.currency })}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-emerald-700">
+                        {formatCurrency(v.paid_amount, { currency: branch.currency })}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
+                        {formatCurrency(v.outstanding_balance, { currency: branch.currency })}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVendorId(v.vendor_id)}
+                          className="px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/50 font-semibold cursor-pointer"
+                        >
+                          Lihat Detail
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
         </>
       )}
 
@@ -1409,13 +1506,12 @@ export function KartuUtangWorkspaceClient({
                         </p>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
-                          daysOverdue > 90
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${daysOverdue > 90
                             ? "bg-red-100 text-red-700"
                             : daysOverdue > 0
                               ? "bg-amber-100 text-amber-800"
                               : "bg-slate-100 text-slate-700"
-                        }`}
+                          }`}
                       >
                         {daysOverdue > 0
                           ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
@@ -1451,96 +1547,95 @@ export function KartuUtangWorkspaceClient({
           </div>
 
           <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                <tr>
-                  <th className="px-4 py-3">Vendor</th>
-                  <th className="px-3 py-3">No. Invoice</th>
-                  <th className="px-3 py-3">Jatuh Tempo</th>
-                  <th className="px-3 py-3 text-center">Umur</th>
-                  <th className="px-3 py-3 text-right">Sisa Harus Dibayar</th>
-                  <th className="px-3 py-3">Rekening Pembayaran</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions
-                  .filter((t) => Number(t.outstanding_balance) > 0.01)
-                  .sort((a, b) =>
-                    (a.due_date || "9999-12-31").localeCompare(
-                      b.due_date || "9999-12-31"
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                  <tr>
+                    <th className="px-4 py-3">Vendor</th>
+                    <th className="px-3 py-3">No. Invoice</th>
+                    <th className="px-3 py-3">Jatuh Tempo</th>
+                    <th className="px-3 py-3 text-center">Umur</th>
+                    <th className="px-3 py-3 text-right">Sisa Harus Dibayar</th>
+                    <th className="px-3 py-3">Rekening Pembayaran</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {transactions
+                    .filter((t) => Number(t.outstanding_balance) > 0.01)
+                    .sort((a, b) =>
+                      (a.due_date || "9999-12-31").localeCompare(
+                        b.due_date || "9999-12-31"
+                      )
                     )
-                  )
-                  .map((tx) => {
-                    const v = vendorMap.get(tx.vendor_id);
-                    const { daysOverdue, bucket } = getAgingInfo(
-                      tx.due_date,
-                      tx.invoice_date,
-                      tx.outstanding_balance
-                    );
-                    const bankInfo = [
-                      v?.bank_name,
-                      v?.bank_account_holder,
-                      v?.bank_account_number,
-                    ]
-                      .filter(Boolean)
-                      .join(" • ");
-                    return (
-                      <tr key={tx.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-semibold text-slate-900">
-                          {v?.vendor_name ?? "-"}
-                        </td>
-                        <td className="px-3 py-3 font-mono text-slate-700">
-                          {tx.invoice_no || "-"}
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          {tx.due_date || "-"}
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                              daysOverdue > 90
-                                ? "bg-red-100 text-red-700"
-                                : daysOverdue > 0
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-slate-100 text-slate-700"
-                            }`}
-                          >
-                            {daysOverdue > 0
-                              ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
-                              : "Belum JT"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
-                          {formatCurrency(
-                            Number(tx.outstanding_balance),
-                            { currency: branch.currency }
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-slate-600">
-                          {bankInfo || tx.notes || "-"}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPayingTx(tx);
-                              setPayAmount(tx.outstanding_balance);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white hover:bg-[#131B2B] font-semibold cursor-pointer"
-                          >
-                            <Wallet className="w-3 h-3" />
-                            Bayar
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
+                    .map((tx) => {
+                      const v = vendorMap.get(tx.vendor_id);
+                      const { daysOverdue, bucket } = getAgingInfo(
+                        tx.due_date,
+                        tx.invoice_date,
+                        tx.outstanding_balance
+                      );
+                      const bankInfo = [
+                        v?.bank_name,
+                        v?.bank_account_holder,
+                        v?.bank_account_number,
+                      ]
+                        .filter(Boolean)
+                        .join(" • ");
+                      return (
+                        <tr key={tx.id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-3 font-semibold text-slate-900">
+                            {v?.vendor_name ?? "-"}
+                          </td>
+                          <td className="px-3 py-3 font-mono text-slate-700">
+                            {tx.invoice_no || "-"}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {tx.due_date || "-"}
+                          </td>
+                          <td className="px-3 py-3 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${daysOverdue > 90
+                                  ? "bg-red-100 text-red-700"
+                                  : daysOverdue > 0
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                            >
+                              {daysOverdue > 0
+                                ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
+                                : "Belum JT"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
+                            {formatCurrency(
+                              Number(tx.outstanding_balance),
+                              { currency: branch.currency }
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-slate-600">
+                            {bankInfo || tx.notes || "-"}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayingTx(tx);
+                                setPayAmount(tx.outstanding_balance);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white hover:bg-[#131B2B] font-semibold cursor-pointer"
+                            >
+                              <Wallet className="w-3 h-3" />
+                              Bayar
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
         </>
       )}
 
@@ -1763,7 +1858,7 @@ export function KartuUtangWorkspaceClient({
                   value={txVendorId}
                   onChange={(e) => {
                     const id = e.target.value;
-                      setTxVendorId(id);
+                    setTxVendorId(id);
                     const v = vendorMap.get(id);
                     if (v) {
                       setTxCategory(v.category);
@@ -2225,21 +2320,21 @@ export function KartuUtangWorkspaceClient({
                   </p>
                   {(selectedVendor.bank_name ||
                     selectedVendor.bank_account_number) && (
-                    <p className="text-xs text-blue-900 font-medium mt-1">
-                      Rekening:{" "}
-                      {[
-                        selectedVendor.bank_name,
-                        selectedVendor.bank_account_holder
-                          ? `A/N ${selectedVendor.bank_account_holder}`
-                          : null,
-                        selectedVendor.bank_account_number
-                          ? `A/C ${selectedVendor.bank_account_number}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" • ")}
-                    </p>
-                  )}
+                      <p className="text-xs text-blue-900 font-medium mt-1">
+                        Rekening:{" "}
+                        {[
+                          selectedVendor.bank_name,
+                          selectedVendor.bank_account_holder
+                            ? `A/N ${selectedVendor.bank_account_holder}`
+                            : null,
+                          selectedVendor.bank_account_number
+                            ? `A/C ${selectedVendor.bank_account_number}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")}
+                      </p>
+                    )}
                 </div>
               </div>
               <button
@@ -2323,11 +2418,10 @@ export function KartuUtangWorkspaceClient({
                   return (
                     <div
                       key={bucket}
-                      className={`rounded-lg p-2 border text-xs ${
-                        bucket === "OVER_90" && item.amount > 0
+                      className={`rounded-lg p-2 border text-xs ${bucket === "OVER_90" && item.amount > 0
                           ? "bg-red-50 border-red-200"
                           : "bg-slate-50 border-slate-200"
-                      }`}
+                        }`}
                     >
                       <span className="text-[10px] text-slate-500 block">
                         {AGING_BUCKET_LABELS[bucket]} ({item.count})
@@ -2485,6 +2579,52 @@ export function KartuUtangWorkspaceClient({
           </div>
         </div>
       )}
+
+      {/* Mobile Branch Floating Bottom Navigation Dock */}
+      <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-3 pointer-events-none">
+        <nav
+          aria-label="Navigasi branch kartu utang"
+          className="pointer-events-auto mx-auto w-full max-w-lg rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] px-2 py-1.5 grid grid-cols-5 items-center gap-1"
+        >
+          <Link
+            href="/kartu-utang"
+            className="min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-full text-[11px] leading-none font-semibold text-[#8E1523] hover:bg-red-50 transition-colors"
+            title="Kembali ke Semua Branch"
+          >
+            <ArrowLeft className="w-5 h-5 shrink-0" />
+            <span className="truncate max-w-full">Back</span>
+          </Link>
+
+          {(
+            [
+              { key: "dashboard", label: "Analitik", icon: BarChart3 },
+              { key: "transactions", label: "Transaksi", icon: FileSpreadsheet },
+              { key: "vendors", label: "Vendor", icon: Users },
+              { key: "due", label: "Tempo", icon: CalendarClock },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.key);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-full text-[11px] leading-none font-semibold transition-all duration-200 cursor-pointer ${active
+                    ? "bg-[#2F4A63] text-white shadow-sm"
+                    : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                  }`}
+              >
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="truncate max-w-full">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </div>
   );
 }

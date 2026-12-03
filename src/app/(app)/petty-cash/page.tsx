@@ -113,6 +113,8 @@ export default async function PettyCashPage() {
       initialVouchersByVault={vouchersByVault}
       initialLogsByVault={logsByVault}
       initialSettings={settings}
+      defaultCreatorName={workspace.owner_full_name ?? null}
+      defaultCreatorSignature={workspace.default_signature_data_url ?? null}
     />
   );
 }

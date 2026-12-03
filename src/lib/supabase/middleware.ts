@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/history",
   "/kartu-utang",
   "/petty-cash",
+  "/profile",
   "/admin",
 ];
 const AUTH_ROUTES = ["/login", "/register"];
