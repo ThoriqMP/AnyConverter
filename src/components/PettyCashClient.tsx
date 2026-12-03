@@ -406,9 +406,13 @@ export function PettyCashClient({
       }
     }
     const url = `${window.location.origin}/sign/petty-cash/${token}`;
-    await navigator.clipboard.writeText(url);
-    setCopiedSignId(v.id);
-    setTimeout(() => setCopiedSignId((cur) => (cur === v.id ? null : cur)), 2500);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSignId(v.id);
+      setTimeout(() => setCopiedSignId((cur) => (cur === v.id ? null : cur)), 2500);
+    } catch {
+      window.prompt("Salin link tanda tangan berikut:", url);
+    }
   }
 
   async function handleDeleteVoucher(v: PettyCashVoucherWithItems) {
