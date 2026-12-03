@@ -2,7 +2,14 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocalDevMode, LOCAL_AUTH_COOKIE } from "@/lib/dev-mode";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/statements", "/rules", "/history"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/statements",
+  "/rules",
+  "/history",
+  "/kartu-utang",
+  "/admin",
+];
 const AUTH_ROUTES = ["/login", "/register"];
 
 export async function updateSession(request: NextRequest) {

@@ -103,6 +103,16 @@ ALTER TABLE public.debt_vendors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.debt_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.debt_payments ENABLE ROW LEVEL SECURITY;
 
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.debt_branches TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.debt_vendors TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.debt_transactions TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.debt_payments TO authenticated;
+GRANT ALL ON TABLE public.debt_branches TO service_role;
+GRANT ALL ON TABLE public.debt_vendors TO service_role;
+GRANT ALL ON TABLE public.debt_transactions TO service_role;
+GRANT ALL ON TABLE public.debt_payments TO service_role;
+
 -- debt_branches policies
 CREATE POLICY "debt_branches_select_own"
   ON public.debt_branches FOR SELECT
