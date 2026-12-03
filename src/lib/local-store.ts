@@ -867,6 +867,59 @@ export function localDeletePettyCashVoucher(voucherId: string): boolean {
   return true;
 }
 
+export function localGetPettyCashVoucherByToken(token: string): {
+  voucher: PettyCashVoucherWithItems;
+  vault: PettyCashVault;
+  companyName: string;
+  companyLogo: string | null;
+} | null {
+  const db = readDb();
+  const voucher = (db.petty_cash_vouchers ?? []).find(
+    (v) => v.sign_token === token
+  );
+  if (!voucher) return null;
+  const vault = (db.petty_cash_vaults ?? []).find(
+    (vt) => vt.id === voucher.vault_id
+  );
+  if (!vault) return null;
+  const items = (db.petty_cash_items ?? [])
+    .filter((it) => it.voucher_id === voucher.id)
+    .sort((a, b) => a.row_number - b.row_number);
+  const settings = db.petty_cash_pdf_settings;
+  return {
+    voucher: { ...voucher, items },
+    vault,
+    companyName: settings?.company_name || db.workspace.name,
+    companyLogo: settings?.logo_data_url ?? db.workspace.logo_data_url ?? null,
+  };
+}
+
+export function localSignPettyCashVoucherByToken(input: {
+  token: string;
+  approverName: string;
+  signatureDataUrl: string;
+}): PettyCashVoucherWithItems | null {
+  const db = readDb();
+  const vouchers = db.petty_cash_vouchers ?? [];
+  const idx = vouchers.findIndex((v) => v.sign_token === input.token);
+  if (idx === -1) return null;
+  const now = new Date().toISOString();
+  vouchers[idx] = {
+    ...vouchers[idx],
+    approved_by_name: input.approverName,
+    approver_signature_data_url: input.signatureDataUrl,
+    approver_signed_at: now,
+    status: "APPROVED",
+    updated_at: now,
+  };
+  db.petty_cash_vouchers = vouchers;
+  writeDb(db);
+  const items = (db.petty_cash_items ?? [])
+    .filter((it) => it.voucher_id === vouchers[idx].id)
+    .sort((a, b) => a.row_number - b.row_number);
+  return { ...vouchers[idx], items };
+}
+
 export function localGetPettyCashPdfSettings(): PettyCashPdfSettings {
   const db = readDb();
   if (db.petty_cash_pdf_settings) return db.petty_cash_pdf_settings;

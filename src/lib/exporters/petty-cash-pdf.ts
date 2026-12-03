@@ -433,6 +433,34 @@ export async function generatePettyCashVoucherPdf(params: {
     color: pal.primary,
   });
 
+  // Embed Creator & Approver Digital Signatures if present
+  const sigImgTopY = y - 4;
+  const embedSig = async (dataUrl: string | null | undefined, xPos: number) => {
+    if (!dataUrl) return;
+    try {
+      const m = dataUrl.match(/^data:image\/(png|jpe?g);base64,(.+)$/i);
+      if (!m) return;
+      const bytes = Buffer.from(m[2], "base64");
+      const img =
+        m[1].toLowerCase() === "png"
+          ? await doc.embedPng(bytes)
+          : await doc.embedJpg(bytes);
+      const scale = Math.min(96 / img.width, 36 / img.height);
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      page.drawImage(img, {
+        x: xPos,
+        y: sigImgTopY - drawH,
+        width: drawW,
+        height: drawH,
+      });
+    } catch {
+      // Ignore malformed signature image
+    }
+  };
+  await embedSig(voucher.creator_signature_data_url, sigLeftX);
+  await embedSig(voucher.approver_signature_data_url, sigRightX);
+
   y -= 44;
   page.drawLine({
     start: { x: sigLeftX - 10, y },

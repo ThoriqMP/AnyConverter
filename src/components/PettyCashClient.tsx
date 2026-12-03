@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   Banknote,
+  Check,
   CheckCircle2,
   FileDown,
   Filter,
@@ -13,6 +14,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Share2,
   Trash2,
   Upload,
   Vault,
@@ -22,10 +24,12 @@ import {
   approvePettyCashVoucherAction,
   createPettyCashVaultAction,
   deletePettyCashVoucherAction,
+  ensurePettyCashSignTokenAction,
   savePettyCashPdfSettingsAction,
   updatePettyCashVaultBalanceAction,
   upsertPettyCashVoucherAction,
 } from "@/app/actions/petty-cash";
+import { SignaturePad } from "@/components/SignaturePad";
 import { formatCurrency, formatDateShort } from "@/lib/format";
 import {
   computePettyCashLedger,
@@ -152,6 +156,8 @@ export function PettyCashClient({
     { description: "", amount: "" },
   ]);
   const [vcAttachments, setVcAttachments] = useState<string[]>([]);
+  const [vcCreatorSig, setVcCreatorSig] = useState<string | null>(null);
+  const [copiedSignId, setCopiedSignId] = useState<string | null>(null);
   const [vcSaving, setVcSaving] = useState(false);
   const [vcError, setVcError] = useState<string | null>(null);
 
@@ -223,6 +229,7 @@ export function PettyCashClient({
     setVcNotes("");
     setVcItems([{ description: "", amount: "" }]);
     setVcAttachments([]);
+    setVcCreatorSig(null);
     setVcError(null);
     setShowVoucherModal(true);
   }
@@ -248,6 +255,7 @@ export function PettyCashClient({
         : [{ description: v.general_description, amount: String(Number(v.total_amount)) }]
     );
     setVcAttachments(v.attachments ?? []);
+    setVcCreatorSig(v.creator_signature_data_url ?? null);
     setVcError(null);
     setShowVoucherModal(true);
   }
@@ -294,6 +302,7 @@ export function PettyCashClient({
       status: vcStatus,
       notes: vcNotes || undefined,
       attachments: vcAttachments,
+      creator_signature_data_url: vcCreatorSig,
       items: vcItems.map((it) => ({
         description: it.description,
         amount: it.amount || 0,
@@ -379,6 +388,27 @@ export function PettyCashClient({
         ),
       }));
     }
+  }
+
+  async function handleCopySignLink(v: PettyCashVoucherWithItems) {
+    let token = v.sign_token;
+    if (!token) {
+      const res = await ensurePettyCashSignTokenAction(v.id);
+      if (!res.token) return;
+      token = res.token;
+      if (activeVault) {
+        setVouchersByVault((prev) => ({
+          ...prev,
+          [activeVault.id]: (prev[activeVault.id] ?? []).map((x) =>
+            x.id === v.id ? { ...x, sign_token: token } : x
+          ),
+        }));
+      }
+    }
+    const url = `${window.location.origin}/sign/petty-cash/${token}`;
+    await navigator.clipboard.writeText(url);
+    setCopiedSignId(v.id);
+    setTimeout(() => setCopiedSignId((cur) => (cur === v.id ? null : cur)), 2500);
   }
 
   async function handleDeleteVoucher(v: PettyCashVoucherWithItems) {
@@ -777,6 +807,18 @@ export function PettyCashClient({
                         Setujui
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => void handleCopySignLink(r)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] text-xs font-semibold cursor-pointer"
+                    >
+                      {copiedSignId === r.id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Share2 className="w-3.5 h-3.5" />
+                      )}
+                      {copiedSignId === r.id ? "Disalin" : "Link TTD"}
+                    </button>
                     <a
                       href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold"
@@ -855,6 +897,11 @@ export function PettyCashClient({
                               DRAFT
                             </span>
                           )}
+                          {r.approver_signature_data_url && (
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#CFEAE0] text-[#131B2B] text-[9px] font-sans font-bold">
+                              TTD ✓
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-3 max-w-[240px]">
                           <p className="font-medium text-[#131B2B] truncate">
@@ -898,6 +945,19 @@ export function PettyCashClient({
                                 Setujui
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => void handleCopySignLink(r)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/55 font-semibold cursor-pointer"
+                              title="Salin link tanda tangan untuk penerima/tujuan"
+                            >
+                              {copiedSignId === r.id ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                <Share2 className="w-3.5 h-3.5" />
+                              )}
+                              {copiedSignId === r.id ? "Disalin" : "Link TTD"}
+                            </button>
                             <a
                               href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#CFEAE0] text-[#131B2B] hover:bg-[#B7D894]/70 font-semibold"
@@ -1239,6 +1299,12 @@ export function PettyCashClient({
                   />
                 </div>
               </div>
+
+              <SignaturePad
+                label="Tanda Tangan Pembuat (Opsional)"
+                value={vcCreatorSig}
+                onChange={setVcCreatorSig}
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-[#131B2B] mb-1">

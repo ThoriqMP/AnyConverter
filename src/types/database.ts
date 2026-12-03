@@ -234,6 +234,10 @@ export interface PettyCashVoucher {
   status: PettyCashVoucherStatus;
   notes: string | null;
   attachments?: string[];
+  creator_signature_data_url?: string | null;
+  approver_signature_data_url?: string | null;
+  approver_signed_at?: string | null;
+  sign_token?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import Decimal from "decimal.js";
 import { z } from "zod";
@@ -67,6 +68,11 @@ const voucherSchema = z.object({
   attachments: z
     .array(z.string().max(1_200_000, "Ukuran foto terlalu besar."))
     .max(8, "Maksimal 8 foto bukti per voucher.")
+    .optional(),
+  creator_signature_data_url: z
+    .string()
+    .max(600_000, "Ukuran tanda tangan terlalu besar.")
+    .nullable()
     .optional(),
   items: z.array(itemSchema).min(1, "Minimal 1 rincian item wajib diisi."),
 });
@@ -299,6 +305,78 @@ export async function approvePettyCashVoucherAction(
   }
 }
 
+export async function ensurePettyCashSignTokenAction(
+  voucherId: string
+): Promise<{ token?: string; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    const newToken = crypto.randomBytes(20).toString("hex");
+
+    if (isLocalDevMode()) {
+      const { localListPettyCashVaults, localListPettyCashVouchers } =
+        await import("@/lib/local-store");
+      let target: PettyCashVoucherWithItems | undefined;
+      for (const v of localListPettyCashVaults()) {
+        target = localListPettyCashVouchers(v.id).find((x) => x.id === voucherId);
+        if (target) break;
+      }
+      if (!target) return { error: "Voucher tidak ditemukan." };
+      if (target.sign_token) return { token: target.sign_token };
+      localUpsertPettyCashVoucher(
+        target.id,
+        {
+          vault_id: target.vault_id,
+          voucher_no: target.voucher_no,
+          voucher_date: target.voucher_date,
+          direction: target.direction,
+          general_description: target.general_description,
+          budget_code: target.budget_code,
+          account_classification: target.account_classification,
+          total_amount: target.total_amount,
+          created_by_name: target.created_by_name,
+          approved_by_name: target.approved_by_name,
+          status: target.status,
+          notes: target.notes,
+          attachments: target.attachments ?? [],
+          creator_signature_data_url: target.creator_signature_data_url ?? null,
+          approver_signature_data_url: target.approver_signature_data_url ?? null,
+          approver_signed_at: target.approver_signed_at ?? null,
+          sign_token: newToken,
+        },
+        target.items.map((i) => ({ description: i.description, amount: i.amount }))
+      );
+      return { token: newToken };
+    }
+
+    const supabase = await createClient();
+    const { data: existing } = await supabase
+      .from("petty_cash_vouchers")
+      .select("sign_token")
+      .eq("id", voucherId)
+      .eq("workspace_id", workspace.id)
+      .maybeSingle();
+
+    if (existing?.sign_token) {
+      return { token: existing.sign_token as string };
+    }
+
+    const { data, error } = await supabase
+      .from("petty_cash_vouchers")
+      .update({ sign_token: newToken })
+      .eq("id", voucherId)
+      .eq("workspace_id", workspace.id)
+      .select("sign_token")
+      .single();
+
+    if (error || !data) return { error: error?.message || "Gagal membuat link." };
+    return { token: data.sign_token as string };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Gagal membuat link TTD.",
+    };
+  }
+}
+
 export async function upsertPettyCashVoucherAction(
   input: z.input<typeof voucherSchema>
 ): Promise<{ voucher?: PettyCashVoucherWithItems; error?: string }> {
@@ -317,6 +395,7 @@ export async function upsertPettyCashVoucherAction(
       return { error: "Total nominal transaksi harus lebih dari 0." };
     }
 
+    const generatedToken = crypto.randomBytes(20).toString("hex");
     const voucherPayload = {
       vault_id: parsed.data.vault_id,
       voucher_no: parsed.data.voucher_no,
@@ -331,12 +410,23 @@ export async function upsertPettyCashVoucherAction(
       status: parsed.data.status,
       notes: parsed.data.notes || null,
       attachments: parsed.data.attachments ?? [],
+      ...(parsed.data.creator_signature_data_url !== undefined
+        ? { creator_signature_data_url: parsed.data.creator_signature_data_url }
+        : {}),
     };
 
     if (isLocalDevMode()) {
+      let existingToken = generatedToken;
+      if (parsed.data.voucher_id) {
+        const { localListPettyCashVouchers } = await import("@/lib/local-store");
+        const existing = localListPettyCashVouchers(parsed.data.vault_id).find(
+          (v) => v.id === parsed.data.voucher_id
+        );
+        if (existing?.sign_token) existingToken = existing.sign_token;
+      }
       const voucher = localUpsertPettyCashVoucher(
         parsed.data.voucher_id ?? null,
-        voucherPayload,
+        { ...voucherPayload, sign_token: existingToken },
         parsed.data.items
       );
       revalidatePath("/petty-cash");
@@ -361,7 +451,11 @@ export async function upsertPettyCashVoucherAction(
     } else {
       const { data: insData, error: insErr } = await supabase
         .from("petty_cash_vouchers")
-        .insert({ ...voucherPayload, workspace_id: workspace.id })
+        .insert({
+          ...voucherPayload,
+          sign_token: generatedToken,
+          workspace_id: workspace.id,
+        })
         .select("*")
         .single();
       if (insErr || !insData) {
