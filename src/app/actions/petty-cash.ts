@@ -377,6 +377,79 @@ export async function ensurePettyCashSignTokenAction(
   }
 }
 
+export async function saveCreatorSignatureAction(input: {
+  voucherId: string;
+  creatorName?: string;
+  signatureDataUrl: string | null;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+
+    if (isLocalDevMode()) {
+      const { localListPettyCashVaults, localListPettyCashVouchers } =
+        await import("@/lib/local-store");
+      let target: PettyCashVoucherWithItems | undefined;
+      for (const v of localListPettyCashVaults()) {
+        target = localListPettyCashVouchers(v.id).find(
+          (x) => x.id === input.voucherId
+        );
+        if (target) break;
+      }
+      if (!target) return { success: false, error: "Voucher tidak ditemukan." };
+      localUpsertPettyCashVoucher(
+        target.id,
+        {
+          vault_id: target.vault_id,
+          voucher_no: target.voucher_no,
+          voucher_date: target.voucher_date,
+          direction: target.direction,
+          general_description: target.general_description,
+          budget_code: target.budget_code,
+          account_classification: target.account_classification,
+          total_amount: target.total_amount,
+          created_by_name: input.creatorName?.trim() || target.created_by_name,
+          approved_by_name: target.approved_by_name,
+          status: target.status,
+          notes: target.notes,
+          attachments: target.attachments ?? [],
+          creator_signature_data_url: input.signatureDataUrl,
+          approver_signature_data_url: target.approver_signature_data_url ?? null,
+          approver_signed_at: target.approver_signed_at ?? null,
+          sign_token: target.sign_token ?? crypto.randomBytes(20).toString("hex"),
+        },
+        target.items.map((i) => ({ description: i.description, amount: i.amount }))
+      );
+      revalidatePath("/petty-cash");
+      return { success: true };
+    }
+
+    const supabase = await createClient();
+    const patch: Record<string, unknown> = {
+      creator_signature_data_url: input.signatureDataUrl,
+      updated_at: new Date().toISOString(),
+    };
+    if (input.creatorName?.trim()) {
+      patch.created_by_name = input.creatorName.trim();
+    }
+    const { error } = await supabase
+      .from("petty_cash_vouchers")
+      .update(patch)
+      .eq("id", input.voucherId)
+      .eq("workspace_id", workspace.id);
+    if (error) return { success: false, error: error.message };
+    revalidatePath("/petty-cash");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan tanda tangan pembuat.",
+    };
+  }
+}
+
 export async function upsertPettyCashVoucherAction(
   input: z.input<typeof voucherSchema>
 ): Promise<{ voucher?: PettyCashVoucherWithItems; error?: string }> {

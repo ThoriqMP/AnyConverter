@@ -10,6 +10,7 @@ import {
   History,
   ImagePlus,
   Loader2,
+  PenLine,
   Pencil,
   Plus,
   Search,
@@ -25,6 +26,7 @@ import {
   createPettyCashVaultAction,
   deletePettyCashVoucherAction,
   ensurePettyCashSignTokenAction,
+  saveCreatorSignatureAction,
   savePettyCashPdfSettingsAction,
   updatePettyCashVaultBalanceAction,
   upsertPettyCashVoucherAction,
@@ -159,6 +161,13 @@ export function PettyCashClient({
   const [vcCreatorSig, setVcCreatorSig] = useState<string | null>(null);
   const [copiedSignId, setCopiedSignId] = useState<string | null>(null);
   const [vcSaving, setVcSaving] = useState(false);
+
+  // Quick Creator Signature Modal (from row action)
+  const [signingCreatorVoucher, setSigningCreatorVoucher] =
+    useState<PettyCashVoucherWithItems | null>(null);
+  const [quickCreatorName, setQuickCreatorName] = useState("");
+  const [quickCreatorSig, setQuickCreatorSig] = useState<string | null>(null);
+  const [quickCreatorSaving, setQuickCreatorSaving] = useState(false);
   const [vcError, setVcError] = useState<string | null>(null);
 
   // PDF Settings Form (live preview bound directly to `draftSettings`)
@@ -412,6 +421,33 @@ export function PettyCashClient({
       setTimeout(() => setCopiedSignId((cur) => (cur === v.id ? null : cur)), 2500);
     } catch {
       window.prompt("Salin link tanda tangan berikut:", url);
+    }
+  }
+
+  async function handleSaveQuickCreatorSig(e: React.FormEvent) {
+    e.preventDefault();
+    if (!signingCreatorVoucher || quickCreatorSaving) return;
+    setQuickCreatorSaving(true);
+    const res = await saveCreatorSignatureAction({
+      voucherId: signingCreatorVoucher.id,
+      creatorName: quickCreatorName,
+      signatureDataUrl: quickCreatorSig,
+    });
+    setQuickCreatorSaving(false);
+    if (res.success && activeVault) {
+      setVouchersByVault((prev) => ({
+        ...prev,
+        [activeVault.id]: (prev[activeVault.id] ?? []).map((x) =>
+          x.id === signingCreatorVoucher.id
+            ? {
+                ...x,
+                created_by_name: quickCreatorName.trim() || x.created_by_name,
+                creator_signature_data_url: quickCreatorSig,
+              }
+            : x
+        ),
+      }));
+      setSigningCreatorVoucher(null);
     }
   }
 
@@ -813,6 +849,22 @@ export function PettyCashClient({
                     )}
                     <button
                       type="button"
+                      onClick={() => {
+                        setSigningCreatorVoucher(r);
+                        setQuickCreatorName(r.created_by_name ?? "");
+                        setQuickCreatorSig(r.creator_signature_data_url ?? null);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                        r.creator_signature_data_url
+                          ? "bg-[#CFEAE0] text-[#131B2B]"
+                          : "bg-slate-100 text-[#2F4A63]"
+                      }`}
+                    >
+                      <PenLine className="w-3.5 h-3.5" />
+                      {r.creator_signature_data_url ? "TTD Pembuat ✓" : "TTD Pembuat"}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleCopySignLink(r)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#A6C8E2]/30 text-[#2F4A63] text-xs font-semibold cursor-pointer"
                     >
@@ -821,7 +873,7 @@ export function PettyCashClient({
                       ) : (
                         <Share2 className="w-3.5 h-3.5" />
                       )}
-                      {copiedSignId === r.id ? "Disalin" : "Link TTD"}
+                      {copiedSignId === r.id ? "Link Disalin ✓" : "Kirim Link Tujuan"}
                     </button>
                     <a
                       href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
@@ -951,16 +1003,39 @@ export function PettyCashClient({
                             )}
                             <button
                               type="button"
+                              onClick={() => {
+                                setSigningCreatorVoucher(r);
+                                setQuickCreatorName(r.created_by_name ?? "");
+                                setQuickCreatorSig(
+                                  r.creator_signature_data_url ?? null
+                                );
+                              }}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                                r.creator_signature_data_url
+                                  ? "bg-[#CFEAE0]/70 text-[#131B2B] hover:bg-[#CFEAE0]"
+                                  : "bg-slate-100 text-[#2F4A63] hover:bg-slate-200"
+                              }`}
+                              title="Tanda tangan langsung sebagai Pembuat dokumen"
+                            >
+                              <PenLine className="w-3.5 h-3.5" />
+                              {r.creator_signature_data_url
+                                ? "TTD Pembuat ✓"
+                                : "TTD Pembuat"}
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void handleCopySignLink(r)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/55 font-semibold cursor-pointer"
-                              title="Salin link tanda tangan untuk penerima/tujuan"
+                              title="Salin link untuk diserahkan ke pihak Tujuan / Penyetuju"
                             >
                               {copiedSignId === r.id ? (
                                 <Check className="w-3.5 h-3.5" />
                               ) : (
                                 <Share2 className="w-3.5 h-3.5" />
                               )}
-                              {copiedSignId === r.id ? "Disalin" : "Link TTD"}
+                              {copiedSignId === r.id
+                                ? "Link Tujuan Disalin ✓"
+                                : "Kirim Link Tujuan"}
                             </button>
                             <a
                               href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
@@ -1998,6 +2073,68 @@ export function PettyCashClient({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: TANDA TANGAN CEPAT PEMBUAT */}
+      {signingCreatorVoucher && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h2 className="text-base font-bold text-[#131B2B]">
+                  Tanda Tangan Pembuat
+                </h2>
+                <p className="text-xs text-[#5B91A3]">
+                  Bukti:{" "}
+                  <strong className="font-mono text-[#131B2B]">
+                    {signingCreatorVoucher.voucher_no}
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSigningCreatorVoucher(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveQuickCreatorSig} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#131B2B] mb-1">
+                  Nama {settings.created_by_label}
+                </label>
+                <input
+                  value={quickCreatorName}
+                  onChange={(e) => setQuickCreatorName(e.target.value)}
+                  placeholder="cth. Salsabila Nadzira"
+                  className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm"
+                />
+              </div>
+              <SignaturePad
+                label="Tanda Tangan Pembuat"
+                value={quickCreatorSig}
+                onChange={setQuickCreatorSig}
+              />
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSigningCreatorVoucher(null)}
+                  className="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickCreatorSaving}
+                  className="px-4 py-2 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] cursor-pointer"
+                >
+                  {quickCreatorSaving ? "Menyimpan..." : "Simpan TTD Pembuat"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
