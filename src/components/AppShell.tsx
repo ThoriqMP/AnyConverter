@@ -319,10 +319,10 @@ export function AppShell({
       </div>
 
       {/* Mobile Full-Rounded Floating Bottom Navigation Dock */}
-      <div className="md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none">
+      <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-3 pointer-events-none">
         <nav
           aria-label="Navigasi utama mobile"
-          className="pointer-events-auto mx-auto max-w-md rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/80 shadow-[0_12px_32px_-8px_rgba(19,27,43,0.24)] p-1 flex items-center justify-between gap-0.5"
+          className="pointer-events-auto mx-auto w-full max-w-lg rounded-3xl bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] p-1.5 flex items-center justify-between gap-1"
         >
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
@@ -332,14 +332,14 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 rounded-full text-[11px] font-semibold transition-all duration-200 whitespace-nowrap ${
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-2xl text-[11px] leading-none font-semibold transition-all duration-200 ${
                   active
                     ? "bg-[#2F4A63] text-white shadow-sm"
-                    : "text-[#2F4A63]/80 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                    : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{item.shortLabel}</span>
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="truncate max-w-full">{item.shortLabel}</span>
               </Link>
             );
           })}
