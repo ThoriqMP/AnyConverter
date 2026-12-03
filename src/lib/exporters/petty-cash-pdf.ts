@@ -464,6 +464,126 @@ export async function generatePettyCashVoucherPdf(params: {
   });
 
   drawFooter({ page, settings, fontRegular, margin, width });
+
+  // Page 2+: Lampiran Foto Bukti (2x2 grid per page)
+  const attachments = (voucher.attachments ?? []).filter(Boolean);
+  if (attachments.length > 0) {
+    const cols = 2;
+    const rowsPerPage = 2;
+    const perPage = cols * rowsPerPage;
+    const gap = 14;
+    const headerReserve = 66;
+    const footerReserve = 42;
+    const cellW = (contentWidth - gap) / cols;
+    const cellH =
+      (height - margin - headerReserve - footerReserve - gap) / rowsPerPage;
+
+    for (let pIdx = 0; pIdx < attachments.length; pIdx += perPage) {
+      const attPage = doc.addPage([width, height]);
+      const pageNum = Math.floor(pIdx / perPage) + 2;
+      let topY = height - margin;
+
+      attPage.drawText(
+        `LAMPIRAN FOTO BUKTI — ${safeText(voucher.voucher_no, 36)} (Hal. ${pageNum})`,
+        {
+          x: margin,
+          y: topY - 12,
+          size: 11,
+          font: fontBold,
+          color: pal.primary,
+        }
+      );
+      attPage.drawText(
+        `${safeText(settings.company_name, 55)} • Tanggal: ${formatDateShort(voucher.voucher_date)} • Total: Rp ${formatCurrency(voucher.total_amount)}`,
+        {
+          x: margin,
+          y: topY - 26,
+          size: 8,
+          font: fontRegular,
+          color: pal.muted,
+        }
+      );
+      attPage.drawLine({
+        start: { x: margin, y: topY - 34 },
+        end: { x: width - margin, y: topY - 34 },
+        thickness: 1,
+        color: pal.accent,
+      });
+
+      const gridTopY = topY - 46;
+      const slice = attachments.slice(pIdx, pIdx + perPage);
+
+      for (let i = 0; i < slice.length; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const boxX = margin + col * (cellW + gap);
+        const boxTopY = gridTopY - row * (cellH + gap);
+        const boxY = boxTopY - cellH;
+
+        attPage.drawRectangle({
+          x: boxX,
+          y: boxY,
+          width: cellW,
+          height: cellH,
+          borderColor: pal.border,
+          borderWidth: 0.8,
+          color: rgb(0.99, 0.99, 0.99),
+        });
+
+        attPage.drawText(`Foto Bukti #${pIdx + i + 1}`, {
+          x: boxX + 8,
+          y: boxTopY - 14,
+          size: 8,
+          font: fontBold,
+          color: pal.muted,
+        });
+
+        try {
+          const m = slice[i].match(
+            /^data:image\/(png|jpe?g);base64,(.+)$/i
+          );
+          if (m) {
+            const imgBytes = Buffer.from(m[2], "base64");
+            const img =
+              m[1].toLowerCase() === "png"
+                ? await doc.embedPng(imgBytes)
+                : await doc.embedJpg(imgBytes);
+            const pad = 10;
+            const availW = cellW - pad * 2;
+            const availH = cellH - 26 - pad;
+            const scale = Math.min(availW / img.width, availH / img.height);
+            const drawW = img.width * scale;
+            const drawH = img.height * scale;
+            const drawX = boxX + (cellW - drawW) / 2;
+            const drawY = boxY + pad + (availH - drawH) / 2;
+            attPage.drawImage(img, {
+              x: drawX,
+              y: drawY,
+              width: drawW,
+              height: drawH,
+            });
+          }
+        } catch {
+          attPage.drawText("(Gambar tidak dapat dimuat)", {
+            x: boxX + 12,
+            y: boxY + cellH / 2,
+            size: 8,
+            font: fontItalic,
+            color: pal.muted,
+          });
+        }
+      }
+
+      drawFooter({
+        page: attPage,
+        settings,
+        fontRegular,
+        margin,
+        width,
+      });
+    }
+  }
+
   const bytes = await doc.save();
   return Buffer.from(bytes);
 }

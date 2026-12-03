@@ -103,7 +103,7 @@ export async function GET(request: Request) {
         workspace_id: workspace.id,
         company_name: workspace.name || "PT. SENTOSA AIR SOLUSINDO",
         tagline: "Delivering new solutions your best liquid asset",
-        logo_data_url: null,
+        logo_data_url: workspace.logo_data_url ?? null,
         show_logo: true,
         address: null,
         contact_info: null,

@@ -12,6 +12,7 @@ export default async function ProtectedAppLayout({
   return (
     <AppShell
       workspaceName={workspace.name}
+      workspaceLogo={workspace.logo_data_url ?? null}
       userEmail={user.email}
       isLocalDev={isLocalDevMode()}
       isPro={isWorkspacePro(workspace)}

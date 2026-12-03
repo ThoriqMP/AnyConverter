@@ -176,11 +176,28 @@ export function localGetWorkspace(): Workspace {
   const ws = readDb().workspace;
   return {
     ...ws,
+    logo_data_url: ws.logo_data_url ?? null,
     plan: ws.plan ?? "PRO",
     role: ws.role ?? "ADMIN",
     plan_activated_at: ws.plan_activated_at ?? ws.created_at,
     plan_expires_at: ws.plan_expires_at ?? null,
   };
+}
+
+export function localUpdateWorkspaceProfile(input: {
+  name: string;
+  logo_data_url?: string | null;
+}): Workspace {
+  const db = readDb();
+  db.workspace = {
+    ...db.workspace,
+    name: input.name,
+    ...(input.logo_data_url !== undefined
+      ? { logo_data_url: input.logo_data_url }
+      : {}),
+  };
+  writeDb(db);
+  return localGetWorkspace();
 }
 
 export function localListManagedUsers(): LocalManagedUser[] {

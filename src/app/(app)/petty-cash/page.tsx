@@ -82,8 +82,11 @@ export default async function PettyCashPage() {
     }
 
     settings =
-      (sData as PettyCashPdfSettings | null) ??
-      localGetDefaultPdfSettings(workspace.id);
+      (sData as PettyCashPdfSettings | null) ?? {
+        ...localGetDefaultPdfSettings(workspace.id),
+        company_name: workspace.name || "PT. SENTOSA AIR SOLUSINDO",
+        logo_data_url: workspace.logo_data_url ?? null,
+      };
   }
 
   return (

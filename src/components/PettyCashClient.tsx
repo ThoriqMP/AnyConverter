@@ -5,6 +5,7 @@ import {
   Banknote,
   FileDown,
   Filter,
+  ImagePlus,
   Loader2,
   Pencil,
   Plus,
@@ -49,6 +50,34 @@ function formatDots(raw: string): string {
 
 function parseDots(input: string): string {
   return input.replace(/[^\d,]/g, "").replace(",", ".");
+}
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file foto."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format foto tidak didukung."));
+      img.onload = () => {
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas tidak tersedia."));
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export function PettyCashClient({
@@ -104,6 +133,7 @@ export function PettyCashClient({
   const [vcItems, setVcItems] = useState<Array<{ description: string; amount: string }>>([
     { description: "", amount: "" },
   ]);
+  const [vcAttachments, setVcAttachments] = useState<string[]>([]);
   const [vcSaving, setVcSaving] = useState(false);
   const [vcError, setVcError] = useState<string | null>(null);
 
@@ -171,6 +201,7 @@ export function PettyCashClient({
     setVcStatus("APPROVED");
     setVcNotes("");
     setVcItems([{ description: "", amount: "" }]);
+    setVcAttachments([]);
     setVcError(null);
     setShowVoucherModal(true);
   }
@@ -195,6 +226,7 @@ export function PettyCashClient({
           }))
         : [{ description: v.general_description, amount: String(Number(v.total_amount)) }]
     );
+    setVcAttachments(v.attachments ?? []);
     setVcError(null);
     setShowVoucherModal(true);
   }
@@ -240,6 +272,7 @@ export function PettyCashClient({
       approved_by_name: vcApprovedBy || undefined,
       status: vcStatus,
       notes: vcNotes || undefined,
+      attachments: vcAttachments,
       items: vcItems.map((it) => ({
         description: it.description,
         amount: it.amount || 0,
@@ -259,6 +292,28 @@ export function PettyCashClient({
       return { ...prev, [activeVault.id]: nextList };
     });
     setShowVoucherModal(false);
+  }
+
+  async function handleAttachmentsUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setVcError(null);
+    const remaining = Math.max(0, 8 - vcAttachments.length);
+    const slice = files.slice(0, remaining);
+    try {
+      const compressed = await Promise.all(
+        slice.map((f) => compressImageToDataUrl(f))
+      );
+      setVcAttachments((prev) => [...prev, ...compressed].slice(0, 8));
+    } catch (err) {
+      setVcError(
+        err instanceof Error ? err.message : "Gagal memproses foto bukti."
+      );
+    } finally {
+      e.target.value = "";
+    }
   }
 
   async function handleDeleteVoucher(v: PettyCashVoucherWithItems) {
@@ -681,6 +736,9 @@ export function PettyCashClient({
                           </p>
                           <p className="text-[11px] text-[#5B91A3] truncate">
                             {r.items.length} rincian item
+                            {(r.attachments?.length ?? 0) > 0
+                              ? ` • ${r.attachments!.length} foto`
+                              : ""}
                             {r.notes ? ` • ${r.notes}` : ""}
                           </p>
                         </td>
@@ -1052,6 +1110,66 @@ export function PettyCashClient({
                   onChange={(e) => setVcNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm"
                 />
+              </div>
+
+              {/* Lampiran Foto Bukti (Halaman 2+ PDF) */}
+              <div className="rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-[#131B2B] block">
+                      Lampiran Foto Bukti (Halaman 2+ PDF)
+                    </span>
+                    <span className="text-[10px] text-[#5B91A3]">
+                      Otomatis dicetak di halaman berikutnya saat Export PDF (maks 8 foto).
+                    </span>
+                  </div>
+                  {vcAttachments.length < 8 && (
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#A6C8E2] text-[#2F4A63] text-xs font-semibold cursor-pointer hover:bg-[#A6C8E2]/25 shrink-0">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>Tambah Foto</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/jpg"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => void handleAttachmentsUpload(e)}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {vcAttachments.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {vcAttachments.map((src, idx) => (
+                      <div
+                        key={idx}
+                        className="relative group rounded-lg overflow-hidden border border-[#A6C8E2] bg-white aspect-square"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt={`Bukti #${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVcAttachments((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="absolute top-1 right-1 p-1 rounded-full bg-[#131B2B]/80 text-white hover:bg-[#8E1523] cursor-pointer"
+                          title="Hapus foto"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#131B2B]/75 text-white text-[9px] font-semibold">
+                          #{idx + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {vcError && (

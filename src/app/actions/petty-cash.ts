@@ -62,6 +62,10 @@ const voucherSchema = z.object({
   approved_by_name: z.string().trim().max(80).optional(),
   status: z.enum(["DRAFT", "APPROVED"]).default("APPROVED"),
   notes: z.string().trim().max(400).optional(),
+  attachments: z
+    .array(z.string().max(1_200_000, "Ukuran foto terlalu besar."))
+    .max(8, "Maksimal 8 foto bukti per voucher.")
+    .optional(),
   items: z.array(itemSchema).min(1, "Minimal 1 rincian item wajib diisi."),
 });
 
@@ -163,6 +167,7 @@ export async function upsertPettyCashVoucherAction(
       approved_by_name: parsed.data.approved_by_name || null,
       status: parsed.data.status,
       notes: parsed.data.notes || null,
+      attachments: parsed.data.attachments ?? [],
     };
 
     if (isLocalDevMode()) {

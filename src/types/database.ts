@@ -18,6 +18,7 @@ export interface Workspace {
   id: string;
   user_id: string;
   name: string;
+  logo_data_url?: string | null;
   plan?: WorkspacePlan;
   role?: UserRole;
   plan_activated_at?: string | null;
@@ -209,6 +210,7 @@ export interface PettyCashVoucher {
   approved_by_name: string | null;
   status: PettyCashVoucherStatus;
   notes: string | null;
+  attachments?: string[];
   created_at: string;
   updated_at: string;
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   History,
@@ -15,13 +15,18 @@ import {
   ChevronLeft,
   ChevronRight,
   Banknote,
+  Pencil,
+  Upload,
+  X,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
+import { updateWorkspaceProfileAction } from "@/app/actions/workspace";
 import { createClient } from "@/lib/supabase/client";
 import { AppLogo } from "@/components/AppLogo";
 
 interface AppShellProps {
   workspaceName: string;
+  workspaceLogo?: string | null;
   userEmail: string | undefined;
   isLocalDev?: boolean;
   isPro?: boolean;
@@ -64,6 +69,7 @@ const NAV_ITEMS = [
 
 export function AppShell({
   workspaceName,
+  workspaceLogo = null,
   userEmail,
   isLocalDev = false,
   isPro = false,
@@ -71,8 +77,59 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  // Workspace Branding Modal
+  const [wsName, setWsName] = useState(workspaceName);
+  const [wsLogo, setWsLogo] = useState<string | null>(workspaceLogo);
+  const [showWsModal, setShowWsModal] = useState(false);
+  const [draftWsName, setDraftWsName] = useState(workspaceName);
+  const [draftWsLogo, setDraftWsLogo] = useState<string | null>(workspaceLogo);
+  const [wsSaving, setWsSaving] = useState(false);
+  const [wsError, setWsError] = useState<string | null>(null);
+
+  function handleWsLogoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/jpg"].includes(file.type)) {
+      setWsError("Format logo harus PNG atau JPG.");
+      return;
+    }
+    if (file.size > 600_000) {
+      setWsError("Ukuran logo maksimal 600KB.");
+      return;
+    }
+    setWsError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setDraftWsLogo(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleSaveWorkspace(e: React.FormEvent) {
+    e.preventDefault();
+    if (!draftWsName.trim() || wsSaving) return;
+    setWsSaving(true);
+    setWsError(null);
+    const res = await updateWorkspaceProfileAction({
+      name: draftWsName,
+      logo_data_url: draftWsLogo,
+    });
+    setWsSaving(false);
+    if (res.error || !res.workspace) {
+      setWsError(res.error || "Gagal menyimpan workspace.");
+      return;
+    }
+    setWsName(res.workspace.name);
+    setWsLogo(res.workspace.logo_data_url ?? null);
+    setShowWsModal(false);
+    router.refresh();
+  }
 
   const visibleNavItems = isAdmin
     ? [
@@ -230,27 +287,51 @@ export function AppShell({
 
         <div className="p-2.5 border-t border-[#2F4A63]/60 space-y-2">
           <div
-            title={collapsed ? `${workspaceName} (${isPro ? "PRO" : "FREE"})` : undefined}
+            title={collapsed ? `${wsName} (${isPro ? "PRO" : "FREE"})` : undefined}
             className={`flex items-center rounded-xl bg-[#2F4A63]/45 border border-[#5B91A3]/30 ${
               collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5"
             }`}
           >
-            <Building2 className="w-4 h-4 text-[#A6C8E2] shrink-0" />
+            {wsLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={wsLogo}
+                alt={wsName}
+                className="w-6 h-6 rounded-md object-contain bg-white p-0.5 shrink-0"
+              />
+            ) : (
+              <Building2 className="w-4 h-4 text-[#A6C8E2] shrink-0" />
+            )}
             {!collapsed && (
               <div className="leading-tight min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1.5">
                   <p className="text-xs font-semibold text-white truncate">
-                    {workspaceName}
+                    {wsName}
                   </p>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${
-                      isPro
-                        ? "bg-[#CFEAE0] text-[#131B2B]"
-                        : "bg-[#131B2B] text-[#A6C8E2]"
-                    }`}
-                  >
-                    {isPro ? "PRO" : "FREE"}
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        isPro
+                          ? "bg-[#CFEAE0] text-[#131B2B]"
+                          : "bg-[#131B2B] text-[#A6C8E2]"
+                      }`}
+                    >
+                      {isPro ? "PRO" : "FREE"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftWsName(wsName);
+                        setDraftWsLogo(wsLogo);
+                        setWsError(null);
+                        setShowWsModal(true);
+                      }}
+                      title="Edit Nama & Logo Perusahaan"
+                      className="p-1 rounded-md text-[#A6C8E2] hover:text-white hover:bg-[#2F4A63] cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
                 {userEmail && (
                   <p className="text-[10px] text-[#A6C8E2] truncate">
@@ -354,6 +435,95 @@ export function AppShell({
           })}
         </nav>
       </div>
+
+      {/* Modal Edit Nama & Logo Workspace */}
+      {showWsModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-[#131B2B]">
+                Identitas Perusahaan / Workspace
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowWsModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveWorkspace} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#131B2B] mb-1">
+                  Nama Perusahaan / Workspace *
+                </label>
+                <input
+                  required
+                  value={draftWsName}
+                  onChange={(e) => setDraftWsName(e.target.value)}
+                  placeholder="cth. PT. SENTOSA AIR SOLUSINDO"
+                  className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#131B2B] mb-1">
+                  Logo Perusahaan (PNG / JPG)
+                </label>
+                <div className="flex items-center gap-3">
+                  {draftWsLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={draftWsLogo}
+                      alt="Logo preview"
+                      className="h-12 w-12 rounded-xl border border-[#A6C8E2] object-contain p-1 bg-white"
+                    />
+                  )}
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] text-xs font-semibold cursor-pointer hover:bg-[#A6C8E2]/25">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{draftWsLogo ? "Ganti Logo" : "Upload Logo"}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      className="hidden"
+                      onChange={handleWsLogoFile}
+                    />
+                  </label>
+                  {draftWsLogo && (
+                    <button
+                      type="button"
+                      onClick={() => setDraftWsLogo(null)}
+                      className="text-xs text-[#8E1523] hover:underline cursor-pointer"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+              </div>
+              {wsError && (
+                <p className="text-xs text-[#8E1523] bg-[#8E1523]/10 px-3 py-2 rounded-lg">
+                  {wsError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowWsModal(false)}
+                  className="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={wsSaving}
+                  className="px-4 py-2 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] cursor-pointer"
+                >
+                  {wsSaving ? "Menyimpan..." : "Simpan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
