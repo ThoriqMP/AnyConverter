@@ -1,0 +1,329 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import Decimal from "decimal.js";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { isWorkspacePro, requireWorkspace } from "@/lib/workspace";
+import { isLocalDevMode } from "@/lib/dev-mode";
+import {
+  localCreatePettyCashVault,
+  localDeletePettyCashVoucher,
+  localSavePettyCashPdfSettings,
+  localUpsertPettyCashVoucher,
+} from "@/lib/local-store";
+import {
+  ACCOUNT_CLASSIFICATIONS,
+  type PettyCashPdfSettings,
+  type PettyCashVault,
+  type PettyCashVoucherWithItems,
+} from "@/types/database";
+
+async function requireProWorkspace() {
+  const ctx = await requireWorkspace();
+  if (!isWorkspacePro(ctx.workspace)) {
+    throw new Error("Akses ditolak: Modul Petty Cash hanya untuk akun Pro.");
+  }
+  return ctx;
+}
+
+const vaultSchema = z.object({
+  name: z.string().trim().min(1, "Nama brankas wajib diisi.").max(80),
+  description: z.string().trim().max(240).optional(),
+  opening_balance: z.union([z.number(), z.string()]).transform((v) => {
+    const d = new Decimal(v || 0);
+    if (d.isNegative()) throw new Error("Saldo awal tidak boleh negatif.");
+    return d.toFixed(2);
+  }),
+});
+
+const itemSchema = z.object({
+  description: z.string().trim().min(1, "Deskripsi item wajib diisi.").max(250),
+  amount: z.union([z.number(), z.string()]).transform((v) => {
+    const d = new Decimal(v || 0);
+    if (d.isNegative()) throw new Error("Nominal item tidak boleh negatif.");
+    return d.toFixed(2);
+  }),
+});
+
+const voucherSchema = z.object({
+  vault_id: z.string().uuid("Brankas tidak valid."),
+  voucher_id: z.string().uuid().nullable().optional(),
+  voucher_no: z.string().trim().min(1, "Nomor bukti wajib diisi.").max(60),
+  voucher_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid."),
+  direction: z.enum(["IN", "OUT"]),
+  general_description: z.string().trim().min(1, "Deskripsi umum wajib diisi.").max(300),
+  budget_code: z.string().trim().max(60).optional(),
+  account_classification: z
+    .enum(ACCOUNT_CLASSIFICATIONS)
+    .nullable()
+    .optional(),
+  created_by_name: z.string().trim().max(80).optional(),
+  approved_by_name: z.string().trim().max(80).optional(),
+  status: z.enum(["DRAFT", "APPROVED"]).default("APPROVED"),
+  notes: z.string().trim().max(400).optional(),
+  items: z.array(itemSchema).min(1, "Minimal 1 rincian item wajib diisi."),
+});
+
+const pdfSettingsSchema = z.object({
+  company_name: z.string().trim().min(1, "Nama perusahaan wajib diisi.").max(120),
+  tagline: z.string().trim().max(180).nullable().optional(),
+  logo_data_url: z
+    .string()
+    .max(900_000, "Ukuran logo terlalu besar (maks ~650KB).")
+    .nullable()
+    .optional(),
+  show_logo: z.boolean(),
+  address: z.string().trim().max(260).nullable().optional(),
+  contact_info: z.string().trim().max(180).nullable().optional(),
+  npwp: z.string().trim().max(60).nullable().optional(),
+  footer_note: z.string().trim().max(240).nullable().optional(),
+  show_footer: z.boolean(),
+  paper_size: z.enum(["A4", "A5", "LETTER"]),
+  orientation: z.enum(["PORTRAIT", "LANDSCAPE"]),
+  style_preset: z.enum(["INK_FRIENDLY", "ACCENT_BLUE"]),
+  show_budget_code: z.boolean(),
+  show_classification: z.boolean(),
+  min_voucher_rows: z.number().int().min(1).max(20),
+  created_by_label: z.string().trim().min(1).max(50),
+  approved_by_label: z.string().trim().min(1).max(50),
+});
+
+export async function createPettyCashVaultAction(input: {
+  name: string;
+  description?: string;
+  opening_balance: number | string;
+}): Promise<{ vault?: PettyCashVault; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    const parsed = vaultSchema.safeParse(input);
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || "Input brankas tidak valid." };
+    }
+
+    if (isLocalDevMode()) {
+      const vault = localCreatePettyCashVault({
+        name: parsed.data.name,
+        description: parsed.data.description || null,
+        opening_balance: parsed.data.opening_balance,
+      });
+      revalidatePath("/petty-cash");
+      return { vault };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("petty_cash_vaults")
+      .insert({
+        workspace_id: workspace.id,
+        name: parsed.data.name,
+        description: parsed.data.description || null,
+        opening_balance: parsed.data.opening_balance,
+        currency: "IDR",
+      })
+      .select("*")
+      .single();
+
+    if (error) return { error: error.message };
+    revalidatePath("/petty-cash");
+    return { vault: data as PettyCashVault };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Gagal membuat brankas." };
+  }
+}
+
+export async function upsertPettyCashVoucherAction(
+  input: z.input<typeof voucherSchema>
+): Promise<{ voucher?: PettyCashVoucherWithItems; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    const parsed = voucherSchema.safeParse(input);
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || "Data bukti tidak valid." };
+    }
+
+    const total = parsed.data.items.reduce(
+      (acc, it) => acc.plus(new Decimal(it.amount)),
+      new Decimal(0)
+    );
+    if (total.lte(0)) {
+      return { error: "Total nominal transaksi harus lebih dari 0." };
+    }
+
+    const voucherPayload = {
+      vault_id: parsed.data.vault_id,
+      voucher_no: parsed.data.voucher_no,
+      voucher_date: parsed.data.voucher_date,
+      direction: parsed.data.direction,
+      general_description: parsed.data.general_description,
+      budget_code: parsed.data.budget_code || null,
+      account_classification: parsed.data.account_classification ?? null,
+      total_amount: total.toFixed(2),
+      created_by_name: parsed.data.created_by_name || null,
+      approved_by_name: parsed.data.approved_by_name || null,
+      status: parsed.data.status,
+      notes: parsed.data.notes || null,
+    };
+
+    if (isLocalDevMode()) {
+      const voucher = localUpsertPettyCashVoucher(
+        parsed.data.voucher_id ?? null,
+        voucherPayload,
+        parsed.data.items
+      );
+      revalidatePath("/petty-cash");
+      return { voucher };
+    }
+
+    const supabase = await createClient();
+    let savedVoucherId = parsed.data.voucher_id ?? null;
+
+    if (savedVoucherId) {
+      const { error: updErr } = await supabase
+        .from("petty_cash_vouchers")
+        .update({ ...voucherPayload, updated_at: new Date().toISOString() })
+        .eq("id", savedVoucherId)
+        .eq("workspace_id", workspace.id);
+      if (updErr) return { error: updErr.message };
+
+      await supabase
+        .from("petty_cash_items")
+        .delete()
+        .eq("voucher_id", savedVoucherId);
+    } else {
+      const { data: insData, error: insErr } = await supabase
+        .from("petty_cash_vouchers")
+        .insert({ ...voucherPayload, workspace_id: workspace.id })
+        .select("*")
+        .single();
+      if (insErr || !insData) {
+        return { error: insErr?.message || "Gagal menyimpan voucher." };
+      }
+      savedVoucherId = insData.id as string;
+    }
+
+    const itemRows = parsed.data.items.map((it, idx) => ({
+      voucher_id: savedVoucherId!,
+      row_number: idx + 1,
+      description: it.description,
+      amount: it.amount,
+    }));
+
+    const { data: insertedItems, error: itemErr } = await supabase
+      .from("petty_cash_items")
+      .insert(itemRows)
+      .select("*");
+    if (itemErr) return { error: itemErr.message };
+
+    const { data: finalVoucher, error: fetchErr } = await supabase
+      .from("petty_cash_vouchers")
+      .select("*")
+      .eq("id", savedVoucherId)
+      .single();
+
+    if (fetchErr || !finalVoucher) {
+      return { error: fetchErr?.message || "Gagal memuat ulang voucher." };
+    }
+
+    revalidatePath("/petty-cash");
+    return {
+      voucher: {
+        ...(finalVoucher as PettyCashVoucherWithItems),
+        items: (insertedItems ?? []) as PettyCashVoucherWithItems["items"],
+      },
+    };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Gagal menyimpan voucher." };
+  }
+}
+
+export async function deletePettyCashVoucherAction(
+  voucherId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    if (isLocalDevMode()) {
+      const ok = localDeletePettyCashVoucher(voucherId);
+      revalidatePath("/petty-cash");
+      return { success: ok };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("petty_cash_vouchers")
+      .delete()
+      .eq("id", voucherId)
+      .eq("workspace_id", workspace.id);
+    if (error) return { success: false, error: error.message };
+    revalidatePath("/petty-cash");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Gagal menghapus transaksi.",
+    };
+  }
+}
+
+export async function savePettyCashPdfSettingsAction(
+  input: z.input<typeof pdfSettingsSchema>
+): Promise<{ settings?: PettyCashPdfSettings; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    const parsed = pdfSettingsSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        error: parsed.error.issues[0]?.message || "Pengaturan PDF tidak valid.",
+      };
+    }
+
+    const payload = {
+      company_name: parsed.data.company_name,
+      tagline: parsed.data.tagline || null,
+      logo_data_url: parsed.data.logo_data_url || null,
+      show_logo: parsed.data.show_logo,
+      address: parsed.data.address || null,
+      contact_info: parsed.data.contact_info || null,
+      npwp: parsed.data.npwp || null,
+      footer_note: parsed.data.footer_note || null,
+      show_footer: parsed.data.show_footer,
+      paper_size: parsed.data.paper_size,
+      orientation: parsed.data.orientation,
+      style_preset: parsed.data.style_preset,
+      show_budget_code: parsed.data.show_budget_code,
+      show_classification: parsed.data.show_classification,
+      min_voucher_rows: parsed.data.min_voucher_rows,
+      created_by_label: parsed.data.created_by_label,
+      approved_by_label: parsed.data.approved_by_label,
+    };
+
+    if (isLocalDevMode()) {
+      const settings = localSavePettyCashPdfSettings(payload);
+      revalidatePath("/petty-cash");
+      return { settings };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("petty_cash_pdf_settings")
+      .upsert(
+        {
+          workspace_id: workspace.id,
+          ...payload,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "workspace_id" }
+      )
+      .select("*")
+      .single();
+
+    if (error) return { error: error.message };
+    revalidatePath("/petty-cash");
+    return { settings: data as PettyCashPdfSettings };
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error ? err.message : "Gagal menyimpan pengaturan PDF.",
+    };
+  }
+}

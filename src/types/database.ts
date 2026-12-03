@@ -167,3 +167,75 @@ export interface DebtPayment {
   notes: string | null;
   created_at: string;
 }
+
+export type PettyCashDirection = "IN" | "OUT";
+export type PettyCashVoucherStatus = "DRAFT" | "APPROVED";
+export type PettyCashPaperSize = "A4" | "A5" | "LETTER";
+export type PettyCashOrientation = "PORTRAIT" | "LANDSCAPE";
+export type PettyCashStylePreset = "INK_FRIENDLY" | "ACCENT_BLUE";
+
+export interface PettyCashVault {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  opening_balance: string;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PettyCashItem {
+  id: string;
+  voucher_id: string;
+  row_number: number;
+  description: string;
+  amount: string;
+  created_at: string;
+}
+
+export interface PettyCashVoucher {
+  id: string;
+  workspace_id: string;
+  vault_id: string;
+  voucher_no: string;
+  voucher_date: string; // YYYY-MM-DD
+  direction: PettyCashDirection;
+  general_description: string;
+  budget_code: string | null;
+  account_classification: AccountClassification | null;
+  total_amount: string;
+  created_by_name: string | null;
+  approved_by_name: string | null;
+  status: PettyCashVoucherStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PettyCashVoucherWithItems extends PettyCashVoucher {
+  items: PettyCashItem[];
+}
+
+export interface PettyCashPdfSettings {
+  id: string;
+  workspace_id: string;
+  company_name: string;
+  tagline: string | null;
+  logo_data_url: string | null;
+  show_logo: boolean;
+  address: string | null;
+  contact_info: string | null;
+  npwp: string | null;
+  footer_note: string | null;
+  show_footer: boolean;
+  paper_size: PettyCashPaperSize;
+  orientation: PettyCashOrientation;
+  style_preset: PettyCashStylePreset;
+  show_budget_code: boolean;
+  show_classification: boolean;
+  min_voucher_rows: number;
+  created_by_label: string;
+  approved_by_label: string;
+  updated_at: string;
+}

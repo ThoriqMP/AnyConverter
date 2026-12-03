@@ -8,6 +8,11 @@ import type {
   DebtTransaction,
   DebtVendor,
   MappingRule,
+  PettyCashItem,
+  PettyCashPdfSettings,
+  PettyCashVault,
+  PettyCashVoucher,
+  PettyCashVoucherWithItems,
   Statement,
   StatementTransaction,
   UserRole,
@@ -47,6 +52,10 @@ interface LocalDatabase {
   debt_transactions: DebtTransaction[];
   debt_payments: DebtPayment[];
   managed_users?: LocalManagedUser[];
+  petty_cash_vaults?: PettyCashVault[];
+  petty_cash_vouchers?: PettyCashVoucher[];
+  petty_cash_items?: PettyCashItem[];
+  petty_cash_pdf_settings?: PettyCashPdfSettings;
 }
 
 function createInitialDb(): LocalDatabase {
@@ -151,6 +160,10 @@ function readDb(): LocalDatabase {
     debt_vendors: parsed.debt_vendors ?? [],
     debt_transactions: parsed.debt_transactions ?? [],
     debt_payments: parsed.debt_payments ?? [],
+    petty_cash_vaults: parsed.petty_cash_vaults ?? [],
+    petty_cash_vouchers: parsed.petty_cash_vouchers ?? [],
+    petty_cash_items: parsed.petty_cash_items ?? [],
+    petty_cash_pdf_settings: parsed.petty_cash_pdf_settings,
   };
 }
 
@@ -632,4 +645,177 @@ export function localBulkInsertDebtData(
     vendorsInserted: createdVendors.length,
     transactionsInserted: createdTxs.length,
   };
+}
+
+// -----------------------------------------------------------------------------
+// PETTY CASH LOCAL STORE
+// -----------------------------------------------------------------------------
+
+export function localGetDefaultPdfSettings(workspaceId: string): PettyCashPdfSettings {
+  return {
+    id: crypto.randomUUID(),
+    workspace_id: workspaceId,
+    company_name: "PT. SENTOSA AIR SOLUSINDO",
+    tagline: "Delivering new solutions your best liquid asset",
+    logo_data_url: null,
+    show_logo: true,
+    address: null,
+    contact_info: null,
+    npwp: null,
+    footer_note: "Dokumen sah jika ditandatangani oleh pembuat dan penyetuju.",
+    show_footer: true,
+    paper_size: "A4",
+    orientation: "PORTRAIT",
+    style_preset: "INK_FRIENDLY",
+    show_budget_code: true,
+    show_classification: true,
+    min_voucher_rows: 6,
+    created_by_label: "Dibuat oleh",
+    approved_by_label: "Disetujui oleh",
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export function localListPettyCashVaults(): PettyCashVault[] {
+  const db = readDb();
+  return [...(db.petty_cash_vaults ?? [])].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at)
+  );
+}
+
+export function localCreatePettyCashVault(input: {
+  name: string;
+  description?: string | null;
+  opening_balance: string;
+  currency?: string;
+}): PettyCashVault {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const vault: PettyCashVault = {
+    id: crypto.randomUUID(),
+    workspace_id: db.workspace.id,
+    name: input.name,
+    description: input.description ?? null,
+    opening_balance: input.opening_balance,
+    currency: input.currency || "IDR",
+    created_at: now,
+    updated_at: now,
+  };
+  db.petty_cash_vaults = [...(db.petty_cash_vaults ?? []), vault];
+  writeDb(db);
+  return vault;
+}
+
+export function localListPettyCashVouchers(
+  vaultId: string
+): PettyCashVoucherWithItems[] {
+  const db = readDb();
+  const itemsByVoucher = new Map<string, PettyCashItem[]>();
+  for (const item of db.petty_cash_items ?? []) {
+    const arr = itemsByVoucher.get(item.voucher_id) ?? [];
+    arr.push(item);
+    itemsByVoucher.set(item.voucher_id, arr);
+  }
+  return (db.petty_cash_vouchers ?? [])
+    .filter((v) => v.vault_id === vaultId)
+    .sort(
+      (a, b) =>
+        a.voucher_date.localeCompare(b.voucher_date) ||
+        a.created_at.localeCompare(b.created_at)
+    )
+    .map((v) => ({
+      ...v,
+      items: (itemsByVoucher.get(v.id) ?? []).sort(
+        (a, b) => a.row_number - b.row_number
+      ),
+    }));
+}
+
+export function localUpsertPettyCashVoucher(
+  voucherId: string | null,
+  input: Omit<
+    PettyCashVoucher,
+    "id" | "workspace_id" | "created_at" | "updated_at"
+  >,
+  items: Array<{ description: string; amount: string }>
+): PettyCashVoucherWithItems {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const vouchers = db.petty_cash_vouchers ?? [];
+  let savedVoucher: PettyCashVoucher;
+
+  if (voucherId) {
+    const idx = vouchers.findIndex((v) => v.id === voucherId);
+    if (idx === -1) throw new Error("Voucher tidak ditemukan.");
+    savedVoucher = {
+      ...vouchers[idx],
+      ...input,
+      updated_at: now,
+    };
+    vouchers[idx] = savedVoucher;
+  } else {
+    savedVoucher = {
+      ...input,
+      id: crypto.randomUUID(),
+      workspace_id: db.workspace.id,
+      created_at: now,
+      updated_at: now,
+    };
+    vouchers.push(savedVoucher);
+  }
+
+  const remainingItems = (db.petty_cash_items ?? []).filter(
+    (it) => it.voucher_id !== savedVoucher.id
+  );
+  const newItems: PettyCashItem[] = items.map((it, idx) => ({
+    id: crypto.randomUUID(),
+    voucher_id: savedVoucher.id,
+    row_number: idx + 1,
+    description: it.description,
+    amount: it.amount,
+    created_at: now,
+  }));
+
+  db.petty_cash_vouchers = vouchers;
+  db.petty_cash_items = [...remainingItems, ...newItems];
+  writeDb(db);
+  return { ...savedVoucher, items: newItems };
+}
+
+export function localDeletePettyCashVoucher(voucherId: string): boolean {
+  const db = readDb();
+  const before = (db.petty_cash_vouchers ?? []).length;
+  db.petty_cash_vouchers = (db.petty_cash_vouchers ?? []).filter(
+    (v) => v.id !== voucherId
+  );
+  if (db.petty_cash_vouchers.length === before) return false;
+  db.petty_cash_items = (db.petty_cash_items ?? []).filter(
+    (it) => it.voucher_id !== voucherId
+  );
+  writeDb(db);
+  return true;
+}
+
+export function localGetPettyCashPdfSettings(): PettyCashPdfSettings {
+  const db = readDb();
+  if (db.petty_cash_pdf_settings) return db.petty_cash_pdf_settings;
+  const def = localGetDefaultPdfSettings(db.workspace.id);
+  db.petty_cash_pdf_settings = def;
+  writeDb(db);
+  return def;
+}
+
+export function localSavePettyCashPdfSettings(
+  patch: Omit<PettyCashPdfSettings, "id" | "workspace_id" | "updated_at">
+): PettyCashPdfSettings {
+  const db = readDb();
+  const current = db.petty_cash_pdf_settings ?? localGetDefaultPdfSettings(db.workspace.id);
+  const updated: PettyCashPdfSettings = {
+    ...current,
+    ...patch,
+    updated_at: new Date().toISOString(),
+  };
+  db.petty_cash_pdf_settings = updated;
+  writeDb(db);
+  return updated;
 }

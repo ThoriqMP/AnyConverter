@@ -14,7 +14,7 @@ export function ProUpgradeGate({ isAdmin }: { isAdmin: boolean }) {
               FITUR PRO
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-[#131B2B]">
-              Kartu Utang & Dashboard Analitik
+              Fitur Pro — Kartu Utang & Petty Cash
             </h1>
             <p className="text-sm text-[#2F4A63]/80 mt-1">
               Fitur ini khusus untuk akun <strong>AnyConverter Pro</strong>.
@@ -25,10 +25,10 @@ export function ProUpgradeGate({ isAdmin }: { isAdmin: boolean }) {
 
         <div className="rounded-xl bg-[#F4F8FB] border border-[#A6C8E2]/60 p-4 space-y-2.5 text-xs sm:text-sm text-[#131B2B]">
           {[
-            "Buat multi-branch Kartu Utang di dalam Workspace",
-            "Dashboard Analitik: Aging Utang, Top Vendor, & Tren Bulanan",
-            "Search & Sorting by Vendor, Kategori Biaya, & Jenis Dokumen",
-            "Import Excel lama & Export Excel rapi (Dashboard / Full Report)",
+            "Multi-branch Kartu Utang, Dashboard Analitik & Aging Utang",
+            "Export Excel Kartu Utang rapi (Analisa Dashboard / Full Report)",
+            "Petty Cash Multi-Brankas dengan Saldo Berjalan Otomatis",
+            "Cetak PDF Bukti Petty Cash & Rekap Kas dengan Kop Perusahaan Kustom",
           ].map((item) => (
             <div key={item} className="flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#5B91A3] shrink-0" />

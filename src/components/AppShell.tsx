@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  Banknote,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +41,12 @@ const NAV_ITEMS = [
     label: "Kartu Utang",
     shortLabel: "Utang",
     icon: WalletCards,
+  },
+  {
+    href: "/petty-cash",
+    label: "Petty Cash",
+    shortLabel: "Kas",
+    icon: Banknote,
   },
   {
     href: "/history",
@@ -209,7 +216,9 @@ export function AppShell({
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && item.href === "/kartu-utang" && !isPro && (
+                {!collapsed &&
+                  (item.href === "/kartu-utang" || item.href === "/petty-cash") &&
+                  !isPro && (
                   <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[#CFEAE0] text-[#131B2B] shrink-0">
                     PRO
                   </span>
