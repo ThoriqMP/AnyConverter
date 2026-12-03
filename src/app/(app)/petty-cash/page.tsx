@@ -4,6 +4,7 @@ import { isLocalDevMode } from "@/lib/dev-mode";
 import {
   localGetDefaultPdfSettings,
   localGetPettyCashPdfSettings,
+  localListPettyCashVaultLogs,
   localListPettyCashVaults,
   localListPettyCashVouchers,
 } from "@/lib/local-store";
@@ -13,6 +14,7 @@ import type {
   PettyCashItem,
   PettyCashPdfSettings,
   PettyCashVault,
+  PettyCashVaultLog,
   PettyCashVoucher,
   PettyCashVoucherWithItems,
 } from "@/types/database";
@@ -25,17 +27,19 @@ export default async function PettyCashPage() {
 
   let vaults: PettyCashVault[] = [];
   let vouchersByVault: Record<string, PettyCashVoucherWithItems[]> = {};
+  let logsByVault: Record<string, PettyCashVaultLog[]> = {};
   let settings: PettyCashPdfSettings;
 
   if (isLocalDevMode()) {
     vaults = localListPettyCashVaults();
     for (const v of vaults) {
       vouchersByVault[v.id] = localListPettyCashVouchers(v.id);
+      logsByVault[v.id] = localListPettyCashVaultLogs(v.id);
     }
     settings = localGetPettyCashPdfSettings();
   } else {
     const supabase = await createClient();
-    const [{ data: vData }, { data: vcData }, { data: sData }] =
+    const [{ data: vData }, { data: vcData }, { data: lData }, { data: sData }] =
       await Promise.all([
         supabase
           .from("petty_cash_vaults")
@@ -47,6 +51,11 @@ export default async function PettyCashPage() {
           .select("*")
           .eq("workspace_id", workspace.id)
           .order("voucher_date", { ascending: true }),
+        supabase
+          .from("petty_cash_vault_logs")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .order("created_at", { ascending: false }),
         supabase
           .from("petty_cash_pdf_settings")
           .select("*")
@@ -74,11 +83,20 @@ export default async function PettyCashPage() {
     }
 
     vouchersByVault = {};
-    for (const v of vaults) vouchersByVault[v.id] = [];
+    logsByVault = {};
+    for (const v of vaults) {
+      vouchersByVault[v.id] = [];
+      logsByVault[v.id] = [];
+    }
     for (const vc of rawVouchers) {
       const list = vouchersByVault[vc.vault_id] ?? [];
       list.push({ ...vc, items: itemsByVoucher.get(vc.id) ?? [] });
       vouchersByVault[vc.vault_id] = list;
+    }
+    for (const lg of (lData ?? []) as PettyCashVaultLog[]) {
+      const list = logsByVault[lg.vault_id] ?? [];
+      list.push(lg);
+      logsByVault[lg.vault_id] = list;
     }
 
     settings =
@@ -93,6 +111,7 @@ export default async function PettyCashPage() {
     <PettyCashClient
       initialVaults={vaults}
       initialVouchersByVault={vouchersByVault}
+      initialLogsByVault={logsByVault}
       initialSettings={settings}
     />
   );

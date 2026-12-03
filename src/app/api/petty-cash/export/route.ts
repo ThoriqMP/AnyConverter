@@ -154,6 +154,7 @@ export async function GET(request: Request) {
 
     const ledger = computePettyCashLedger(vault.opening_balance, vouchers);
     const filteredRows = ledger.rows.filter((r) => {
+      if (r.status === "DRAFT") return false;
       if (direction !== "ALL" && r.direction !== direction) return false;
       if (
         classification !== "ALL" &&

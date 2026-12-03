@@ -186,6 +186,29 @@ export interface PettyCashVault {
   updated_at: string;
 }
 
+export interface PettyCashVaultLog {
+  id: string;
+  workspace_id: string;
+  vault_id: string;
+  user_id: string | null;
+  user_email: string | null;
+  previous_balance: string;
+  new_balance: string;
+  reason: string;
+  created_at: string;
+}
+
+export interface PettyCashBalanceLog {
+  id: string;
+  workspace_id: string;
+  vault_id: string;
+  previous_balance: string;
+  new_balance: string;
+  reason: string;
+  changed_by_email: string | null;
+  created_at: string;
+}
+
 export interface PettyCashItem {
   id: string;
   voucher_id: string;

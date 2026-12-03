@@ -5,7 +5,7 @@ export interface PettyCashLedgerRow extends PettyCashVoucherWithItems {
   row_index: number;
   amount_in: number;
   amount_out: number;
-  running_balance: number;
+  running_balance: number | null;
 }
 
 export interface PettyCashLedgerResult {
@@ -14,11 +14,13 @@ export interface PettyCashLedgerResult {
   totalIn: number;
   totalOut: number;
   closingBalance: number;
+  draftCount: number;
 }
 
 /**
  * Computes chronological running balance (`Saldo Sebelumnya + Masuk - Keluar`)
- * using Decimal.js. Empty placeholder rows are never included in balance calculations.
+ * using Decimal.js. DRAFT vouchers are excluded from balance calculations
+ * (`running_balance: null`) until approved.
  */
 export function computePettyCashLedger(
   openingBalance: string | number,
@@ -35,10 +37,23 @@ export function computePettyCashLedger(
   const openingNum = balance.toNumber();
   let totalIn = new Decimal(0);
   let totalOut = new Decimal(0);
+  let draftCount = 0;
 
   const rows: PettyCashLedgerRow[] = sorted.map((v, idx) => {
     const amt = Decimal.max(0, new Decimal(v.total_amount || 0));
     const isIn = v.direction === "IN";
+
+    if (v.status === "DRAFT") {
+      draftCount += 1;
+      return {
+        ...v,
+        row_index: idx + 1,
+        amount_in: isIn ? amt.toNumber() : 0,
+        amount_out: isIn ? 0 : amt.toNumber(),
+        running_balance: null,
+      };
+    }
+
     if (isIn) {
       balance = balance.plus(amt);
       totalIn = totalIn.plus(amt);
@@ -62,6 +77,7 @@ export function computePettyCashLedger(
     totalIn: totalIn.toDecimalPlaces(2).toNumber(),
     totalOut: totalOut.toDecimalPlaces(2).toNumber(),
     closingBalance: balance.toDecimalPlaces(2).toNumber(),
+    draftCount,
   };
 }
 

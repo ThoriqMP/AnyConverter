@@ -10,12 +10,14 @@ import {
   localCreatePettyCashVault,
   localDeletePettyCashVoucher,
   localSavePettyCashPdfSettings,
+  localUpdatePettyCashVaultBalance,
   localUpsertPettyCashVoucher,
 } from "@/lib/local-store";
 import {
   ACCOUNT_CLASSIFICATIONS,
   type PettyCashPdfSettings,
   type PettyCashVault,
+  type PettyCashVaultLog,
   type PettyCashVoucherWithItems,
 } from "@/types/database";
 
@@ -133,6 +135,167 @@ export async function createPettyCashVaultAction(input: {
     return { vault: data as PettyCashVault };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Gagal membuat brankas." };
+  }
+}
+
+const updateVaultBalanceSchema = z.object({
+  vault_id: z.string().uuid("Brankas tidak valid."),
+  new_balance: z.union([z.number(), z.string()]).transform((v) => {
+    const d = new Decimal(v || 0);
+    if (d.isNegative()) throw new Error("Saldo brankas tidak boleh negatif.");
+    return d.toFixed(2);
+  }),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Alasan perubahan saldo wajib diisi (min. 3 karakter).")
+    .max(300, "Alasan maksimal 300 karakter."),
+});
+
+export async function updatePettyCashVaultBalanceAction(input: {
+  vault_id: string;
+  new_balance: number | string;
+  reason: string;
+}): Promise<{
+  vault?: PettyCashVault;
+  log?: PettyCashVaultLog;
+  error?: string;
+}> {
+  try {
+    const { user, workspace } = await requireProWorkspace();
+    const parsed = updateVaultBalanceSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        error:
+          parsed.error.issues[0]?.message ||
+          "Input perubahan saldo tidak valid.",
+      };
+    }
+
+    if (isLocalDevMode()) {
+      const res = localUpdatePettyCashVaultBalance({
+        vaultId: parsed.data.vault_id,
+        newBalance: parsed.data.new_balance,
+        reason: parsed.data.reason,
+        userId: user.id,
+        userEmail: user.email,
+      });
+      revalidatePath("/petty-cash");
+      return res;
+    }
+
+    const supabase = await createClient();
+    const { data: existingVault, error: fetchErr } = await supabase
+      .from("petty_cash_vaults")
+      .select("*")
+      .eq("id", parsed.data.vault_id)
+      .eq("workspace_id", workspace.id)
+      .single();
+
+    if (fetchErr || !existingVault) {
+      return { error: "Brankas tidak ditemukan." };
+    }
+
+    const prevBalance = String(existingVault.opening_balance ?? "0");
+    const { data: updatedVault, error: updErr } = await supabase
+      .from("petty_cash_vaults")
+      .update({
+        opening_balance: parsed.data.new_balance,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", parsed.data.vault_id)
+      .eq("workspace_id", workspace.id)
+      .select("*")
+      .single();
+
+    if (updErr || !updatedVault) {
+      return { error: updErr?.message || "Gagal memperbarui saldo brankas." };
+    }
+
+    const { data: insertedLog, error: logErr } = await supabase
+      .from("petty_cash_vault_logs")
+      .insert({
+        workspace_id: workspace.id,
+        vault_id: parsed.data.vault_id,
+        user_id: user.id,
+        user_email: user.email ?? null,
+        previous_balance: prevBalance,
+        new_balance: parsed.data.new_balance,
+        reason: parsed.data.reason,
+      })
+      .select("*")
+      .single();
+
+    if (logErr) {
+      return { error: logErr.message };
+    }
+
+    revalidatePath("/petty-cash");
+    return {
+      vault: updatedVault as PettyCashVault,
+      log: insertedLog as PettyCashVaultLog,
+    };
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error
+          ? err.message
+          : "Gagal memperbarui saldo brankas.",
+    };
+  }
+}
+
+export async function approvePettyCashVoucherAction(
+  voucherId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    if (isLocalDevMode()) {
+      const { localListPettyCashVaults, localListPettyCashVouchers } =
+        await import("@/lib/local-store");
+      let target: PettyCashVoucherWithItems | undefined;
+      for (const v of localListPettyCashVaults()) {
+        target = localListPettyCashVouchers(v.id).find((x) => x.id === voucherId);
+        if (target) break;
+      }
+      if (!target) return { success: false, error: "Voucher tidak ditemukan." };
+      localUpsertPettyCashVoucher(
+        target.id,
+        {
+          vault_id: target.vault_id,
+          voucher_no: target.voucher_no,
+          voucher_date: target.voucher_date,
+          direction: target.direction,
+          general_description: target.general_description,
+          budget_code: target.budget_code,
+          account_classification: target.account_classification,
+          total_amount: target.total_amount,
+          created_by_name: target.created_by_name,
+          approved_by_name: target.approved_by_name,
+          status: "APPROVED",
+          notes: target.notes,
+          attachments: target.attachments ?? [],
+        },
+        target.items.map((i) => ({ description: i.description, amount: i.amount }))
+      );
+      revalidatePath("/petty-cash");
+      return { success: true };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("petty_cash_vouchers")
+      .update({ status: "APPROVED", updated_at: new Date().toISOString() })
+      .eq("id", voucherId)
+      .eq("workspace_id", workspace.id);
+    if (error) return { success: false, error: error.message };
+    revalidatePath("/petty-cash");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Gagal menyetujui draft.",
+    };
   }
 }
 

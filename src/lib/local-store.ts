@@ -8,9 +8,11 @@ import type {
   DebtTransaction,
   DebtVendor,
   MappingRule,
+  PettyCashBalanceLog,
   PettyCashItem,
   PettyCashPdfSettings,
   PettyCashVault,
+  PettyCashVaultLog,
   PettyCashVoucher,
   PettyCashVoucherWithItems,
   Statement,
@@ -53,8 +55,10 @@ interface LocalDatabase {
   debt_payments: DebtPayment[];
   managed_users?: LocalManagedUser[];
   petty_cash_vaults?: PettyCashVault[];
+  petty_cash_vault_logs?: PettyCashVaultLog[];
   petty_cash_vouchers?: PettyCashVoucher[];
   petty_cash_items?: PettyCashItem[];
+  petty_cash_balance_logs?: PettyCashBalanceLog[];
   petty_cash_pdf_settings?: PettyCashPdfSettings;
 }
 
@@ -161,8 +165,10 @@ function readDb(): LocalDatabase {
     debt_transactions: parsed.debt_transactions ?? [],
     debt_payments: parsed.debt_payments ?? [],
     petty_cash_vaults: parsed.petty_cash_vaults ?? [],
+    petty_cash_vault_logs: parsed.petty_cash_vault_logs ?? [],
     petty_cash_vouchers: parsed.petty_cash_vouchers ?? [],
     petty_cash_items: parsed.petty_cash_items ?? [],
+    petty_cash_balance_logs: parsed.petty_cash_balance_logs ?? [],
     petty_cash_pdf_settings: parsed.petty_cash_pdf_settings,
   };
 }
@@ -721,6 +727,54 @@ export function localCreatePettyCashVault(input: {
   db.petty_cash_vaults = [...(db.petty_cash_vaults ?? []), vault];
   writeDb(db);
   return vault;
+}
+
+export function localListPettyCashVaultLogs(
+  vaultId: string
+): PettyCashVaultLog[] {
+  const db = readDb();
+  return [...(db.petty_cash_vault_logs ?? [])]
+    .filter((l) => l.vault_id === vaultId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export function localUpdatePettyCashVaultBalance(input: {
+  vaultId: string;
+  newBalance: string;
+  reason: string;
+  userId: string;
+  userEmail: string | undefined;
+}): { vault: PettyCashVault; log: PettyCashVaultLog } {
+  const db = readDb();
+  const vaults = db.petty_cash_vaults ?? [];
+  const idx = vaults.findIndex((v) => v.id === input.vaultId);
+  if (idx === -1) throw new Error("Brankas tidak ditemukan.");
+
+  const now = new Date().toISOString();
+  const prevBalance = vaults[idx].opening_balance;
+  const updatedVault: PettyCashVault = {
+    ...vaults[idx],
+    opening_balance: input.newBalance,
+    updated_at: now,
+  };
+  vaults[idx] = updatedVault;
+
+  const log: PettyCashVaultLog = {
+    id: crypto.randomUUID(),
+    workspace_id: db.workspace.id,
+    vault_id: input.vaultId,
+    user_id: input.userId,
+    user_email: input.userEmail ?? null,
+    previous_balance: prevBalance,
+    new_balance: input.newBalance,
+    reason: input.reason,
+    created_at: now,
+  };
+
+  db.petty_cash_vaults = vaults;
+  db.petty_cash_vault_logs = [log, ...(db.petty_cash_vault_logs ?? [])];
+  writeDb(db);
+  return { vault: updatedVault, log };
 }
 
 export function localListPettyCashVouchers(

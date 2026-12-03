@@ -712,7 +712,7 @@ export async function generatePettyCashLedgerPdf(params: {
     });
 
     const cellVals: Record<string, string> = {
-      no: String(r.row_index),
+      no: r.row_index !== null ? String(r.row_index) : "-",
       date: formatDateShort(r.voucher_date),
       voucher_no: safeText(r.voucher_no, 18),
       desc: safeText(r.general_description, 28),
@@ -720,7 +720,8 @@ export async function generatePettyCashLedgerPdf(params: {
       class: safeText(r.account_classification || "-", 12),
       in: r.amount_in > 0 ? formatCurrency(r.amount_in) : "-",
       out: r.amount_out > 0 ? formatCurrency(r.amount_out) : "-",
-      bal: formatCurrency(r.running_balance),
+      bal:
+        r.running_balance !== null ? formatCurrency(r.running_balance) : "-",
     };
 
     let cx = margin;
