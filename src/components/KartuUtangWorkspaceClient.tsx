@@ -580,10 +580,11 @@ export function KartuUtangWorkspaceClient({
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${active
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                active
                   ? "border-[#2F4A63] text-[#131B2B]"
                   : "border-transparent text-[#5B91A3] hover:text-[#2F4A63]"
-                }`}
+              }`}
             >
               <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="sm:hidden">{tab.label}</span>
@@ -1219,59 +1220,59 @@ export function KartuUtangWorkspaceClient({
           </div>
 
           <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <tr>
-                    <th className="px-4 py-3">Nama Vendor</th>
-                    <th className="px-3 py-3">Kategori</th>
-                    <th className="px-3 py-3 text-center">Pajak</th>
-                    <th className="px-3 py-3 text-center">Invoice</th>
-                    <th className="px-3 py-3 text-right">Total Tagihan</th>
-                    <th className="px-3 py-3 text-right">Sudah Dibayar</th>
-                    <th className="px-3 py-3 text-right">Sisa Saldo Utang</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                <tr>
+                  <th className="px-4 py-3">Nama Vendor</th>
+                  <th className="px-3 py-3">Kategori</th>
+                  <th className="px-3 py-3 text-center">Pajak</th>
+                  <th className="px-3 py-3 text-center">Invoice</th>
+                  <th className="px-3 py-3 text-right">Total Tagihan</th>
+                  <th className="px-3 py-3 text-right">Sudah Dibayar</th>
+                  <th className="px-3 py-3 text-right">Sisa Saldo Utang</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {analytics.vendorSummaries.map((v) => (
+                  <tr key={v.vendor_id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 font-semibold text-slate-900">
+                      {v.vendor_name}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">{v.category}</td>
+                    <td className="px-3 py-3 text-center">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+                        {v.tax_type === "NON_PPN" ? "Non-PPN" : "PPN"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-center tabular-nums">
+                      {v.invoice_count}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums">
+                      {formatCurrency(v.total_amount, { currency: branch.currency })}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-emerald-700">
+                      {formatCurrency(v.paid_amount, { currency: branch.currency })}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
+                      {formatCurrency(v.outstanding_balance, { currency: branch.currency })}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVendorId(v.vendor_id)}
+                        className="px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/50 font-semibold cursor-pointer"
+                      >
+                        Lihat Detail
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {analytics.vendorSummaries.map((v) => (
-                    <tr key={v.vendor_id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
-                        {v.vendor_name}
-                      </td>
-                      <td className="px-3 py-3 text-slate-600">{v.category}</td>
-                      <td className="px-3 py-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
-                          {v.tax_type === "NON_PPN" ? "Non-PPN" : "PPN"}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-center tabular-nums">
-                        {v.invoice_count}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">
-                        {formatCurrency(v.total_amount, { currency: branch.currency })}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-emerald-700">
-                        {formatCurrency(v.paid_amount, { currency: branch.currency })}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
-                        {formatCurrency(v.outstanding_balance, { currency: branch.currency })}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedVendorId(v.vendor_id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] hover:bg-[#A6C8E2]/50 font-semibold cursor-pointer"
-                        >
-                          Lihat Detail
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
+        </div>
         </>
       )}
 
@@ -1308,12 +1309,13 @@ export function KartuUtangWorkspaceClient({
                         </p>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${daysOverdue > 90
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                          daysOverdue > 90
                             ? "bg-red-100 text-red-700"
                             : daysOverdue > 0
                               ? "bg-amber-100 text-amber-800"
                               : "bg-slate-100 text-slate-700"
-                          }`}
+                        }`}
                       >
                         {daysOverdue > 0
                           ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
@@ -1349,95 +1351,96 @@ export function KartuUtangWorkspaceClient({
           </div>
 
           <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
-                  <tr>
-                    <th className="px-4 py-3">Vendor</th>
-                    <th className="px-3 py-3">No. Invoice</th>
-                    <th className="px-3 py-3">Jatuh Tempo</th>
-                    <th className="px-3 py-3 text-center">Umur</th>
-                    <th className="px-3 py-3 text-right">Sisa Harus Dibayar</th>
-                    <th className="px-3 py-3">Rekening Pembayaran</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {transactions
-                    .filter((t) => Number(t.outstanding_balance) > 0.01)
-                    .sort((a, b) =>
-                      (a.due_date || "9999-12-31").localeCompare(
-                        b.due_date || "9999-12-31"
-                      )
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                <tr>
+                  <th className="px-4 py-3">Vendor</th>
+                  <th className="px-3 py-3">No. Invoice</th>
+                  <th className="px-3 py-3">Jatuh Tempo</th>
+                  <th className="px-3 py-3 text-center">Umur</th>
+                  <th className="px-3 py-3 text-right">Sisa Harus Dibayar</th>
+                  <th className="px-3 py-3">Rekening Pembayaran</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {transactions
+                  .filter((t) => Number(t.outstanding_balance) > 0.01)
+                  .sort((a, b) =>
+                    (a.due_date || "9999-12-31").localeCompare(
+                      b.due_date || "9999-12-31"
                     )
-                    .map((tx) => {
-                      const v = vendorMap.get(tx.vendor_id);
-                      const { daysOverdue, bucket } = getAgingInfo(
-                        tx.due_date,
-                        tx.invoice_date,
-                        tx.outstanding_balance
-                      );
-                      const bankInfo = [
-                        v?.bank_name,
-                        v?.bank_account_holder,
-                        v?.bank_account_number,
-                      ]
-                        .filter(Boolean)
-                        .join(" • ");
-                      return (
-                        <tr key={tx.id} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3 font-semibold text-slate-900">
-                            {v?.vendor_name ?? "-"}
-                          </td>
-                          <td className="px-3 py-3 font-mono text-slate-700">
-                            {tx.invoice_no || "-"}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            {tx.due_date || "-"}
-                          </td>
-                          <td className="px-3 py-3 text-center">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${daysOverdue > 90
-                                  ? "bg-red-100 text-red-700"
-                                  : daysOverdue > 0
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-slate-100 text-slate-700"
-                                }`}
-                            >
-                              {daysOverdue > 0
-                                ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
-                                : "Belum JT"}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
-                            {formatCurrency(
-                              Number(tx.outstanding_balance),
-                              { currency: branch.currency }
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-slate-600">
-                            {bankInfo || tx.notes || "-"}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPayingTx(tx);
-                                setPayAmount(tx.outstanding_balance);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white hover:bg-[#131B2B] font-semibold cursor-pointer"
-                            >
-                              <Wallet className="w-3 h-3" />
-                              Bayar
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
+                  )
+                  .map((tx) => {
+                    const v = vendorMap.get(tx.vendor_id);
+                    const { daysOverdue, bucket } = getAgingInfo(
+                      tx.due_date,
+                      tx.invoice_date,
+                      tx.outstanding_balance
+                    );
+                    const bankInfo = [
+                      v?.bank_name,
+                      v?.bank_account_holder,
+                      v?.bank_account_number,
+                    ]
+                      .filter(Boolean)
+                      .join(" • ");
+                    return (
+                      <tr key={tx.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {v?.vendor_name ?? "-"}
+                        </td>
+                        <td className="px-3 py-3 font-mono text-slate-700">
+                          {tx.invoice_no || "-"}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          {tx.due_date || "-"}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              daysOverdue > 90
+                                ? "bg-red-100 text-red-700"
+                                : daysOverdue > 0
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {daysOverdue > 0
+                              ? `${daysOverdue} hr (${AGING_BUCKET_LABELS[bucket]})`
+                              : "Belum JT"}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums font-bold text-slate-900">
+                          {formatCurrency(
+                            Number(tx.outstanding_balance),
+                            { currency: branch.currency }
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {bankInfo || tx.notes || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayingTx(tx);
+                              setPayAmount(tx.outstanding_balance);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white hover:bg-[#131B2B] font-semibold cursor-pointer"
+                          >
+                            <Wallet className="w-3 h-3" />
+                            Bayar
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
           </div>
+        </div>
         </>
       )}
 
@@ -1660,7 +1663,7 @@ export function KartuUtangWorkspaceClient({
                   value={txVendorId}
                   onChange={(e) => {
                     const id = e.target.value;
-                    setTxVendorId(id);
+                      setTxVendorId(id);
                     const v = vendorMap.get(id);
                     if (v) {
                       setTxCategory(v.category);
@@ -2118,21 +2121,21 @@ export function KartuUtangWorkspaceClient({
                   </p>
                   {(selectedVendor.bank_name ||
                     selectedVendor.bank_account_number) && (
-                      <p className="text-xs text-blue-900 font-medium mt-1">
-                        Rekening:{" "}
-                        {[
-                          selectedVendor.bank_name,
-                          selectedVendor.bank_account_holder
-                            ? `A/N ${selectedVendor.bank_account_holder}`
-                            : null,
-                          selectedVendor.bank_account_number
-                            ? `A/C ${selectedVendor.bank_account_number}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" • ")}
-                      </p>
-                    )}
+                    <p className="text-xs text-blue-900 font-medium mt-1">
+                      Rekening:{" "}
+                      {[
+                        selectedVendor.bank_name,
+                        selectedVendor.bank_account_holder
+                          ? `A/N ${selectedVendor.bank_account_holder}`
+                          : null,
+                        selectedVendor.bank_account_number
+                          ? `A/C ${selectedVendor.bank_account_number}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </p>
+                  )}
                 </div>
               </div>
               <button
@@ -2216,10 +2219,11 @@ export function KartuUtangWorkspaceClient({
                   return (
                     <div
                       key={bucket}
-                      className={`rounded-lg p-2 border text-xs ${bucket === "OVER_90" && item.amount > 0
+                      className={`rounded-lg p-2 border text-xs ${
+                        bucket === "OVER_90" && item.amount > 0
                           ? "bg-red-50 border-red-200"
                           : "bg-slate-50 border-slate-200"
-                        }`}
+                      }`}
                     >
                       <span className="text-[10px] text-slate-500 block">
                         {AGING_BUCKET_LABELS[bucket]} ({item.count})
