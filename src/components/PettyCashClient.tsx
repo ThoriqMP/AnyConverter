@@ -242,6 +242,44 @@ export function PettyCashClient({
     });
   }, [ledger.rows, search, filterDirection, filterStatus, filterClass, dateFrom, dateTo]);
 
+  const filteredSummary = useMemo(() => {
+    let opening = ledger.openingBalance;
+    if (dateFrom) {
+      for (const r of ledger.rows) {
+        if (r.voucher_date < dateFrom && r.status !== "DRAFT") {
+          const amt = Number(r.total_amount || 0);
+          opening += r.direction === "IN" ? amt : -amt;
+        }
+      }
+    }
+
+    let totalIn = 0;
+    let totalOut = 0;
+    const includeDrafts = filterStatus === "DRAFT";
+    for (const r of filteredRows) {
+      if (!includeDrafts && r.status === "DRAFT") continue;
+      const amt = Number(r.total_amount || 0);
+      if (r.direction === "IN") totalIn += amt;
+      else totalOut += amt;
+    }
+
+    return {
+      openingBalance: opening,
+      totalIn,
+      totalOut,
+      closingBalance: opening + totalIn - totalOut,
+    };
+  }, [ledger.openingBalance, ledger.rows, filteredRows, dateFrom, filterStatus]);
+
+  const displayedSummary = hasAnyFilter
+    ? filteredSummary
+    : {
+        openingBalance: ledger.openingBalance,
+        totalIn: ledger.totalIn,
+        totalOut: ledger.totalOut,
+        closingBalance: ledger.closingBalance,
+      };
+
   const voucherFormTotal = useMemo(
     () =>
       vcItems.reduce((sum, it) => sum + (Number(it.amount || 0) || 0), 0),
@@ -699,31 +737,31 @@ export function PettyCashClient({
                 </div>
               </div>
               <p className="text-sm sm:text-xl font-bold text-[#131B2B] tabular-nums truncate">
-                Rp {formatCurrency(ledger.openingBalance)}
+                Rp {formatCurrency(displayedSummary.openingBalance)}
               </p>
             </div>
             <div className="bg-white border border-[#B7D894] bg-[#CFEAE0]/20 rounded-2xl p-3.5 sm:p-5">
               <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[#2F4A63]">
-                Total Kas Masuk
+                Total Kas Masuk{hasAnyFilter ? " (Filter)" : ""}
               </p>
               <p className="text-sm sm:text-xl font-bold text-[#2F4A63] mt-1 tabular-nums truncate">
-                Rp {formatCurrency(ledger.totalIn)}
+                Rp {formatCurrency(displayedSummary.totalIn)}
               </p>
             </div>
             <div className="bg-white border border-[#8E1523]/30 bg-[#8E1523]/5 rounded-2xl p-3.5 sm:p-5">
               <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[#8E1523]">
-                Total Kas Keluar
+                Total Kas Keluar{hasAnyFilter ? " (Filter)" : ""}
               </p>
               <p className="text-sm sm:text-xl font-bold text-[#8E1523] mt-1 tabular-nums truncate">
-                Rp {formatCurrency(ledger.totalOut)}
+                Rp {formatCurrency(displayedSummary.totalOut)}
               </p>
             </div>
             <div className="bg-white border border-[#619DC6] bg-[#A6C8E2]/20 rounded-2xl p-3.5 sm:p-5">
               <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[#131B2B]">
-                Saldo Akhir Brankas
+                Saldo Akhir Brankas{hasAnyFilter ? " (Filter)" : ""}
               </p>
               <p className="text-sm sm:text-xl font-bold text-[#131B2B] mt-1 tabular-nums truncate">
-                Rp {formatCurrency(ledger.closingBalance)}
+                Rp {formatCurrency(displayedSummary.closingBalance)}
               </p>
             </div>
           </div>

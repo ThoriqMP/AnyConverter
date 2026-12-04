@@ -42,6 +42,30 @@ export default function ForgotPasswordPage() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
+    if (localDev) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("recovery") === "1") {
+      setStep(3);
+      setInfoMessage("Verifikasi email berhasil. Silakan buat password baru Anda.");
+    }
+
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        setStep(3);
+        setInfoMessage("Verifikasi email berhasil. Silakan buat password baru Anda.");
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [localDev]);
+
+  useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(timer);
@@ -59,8 +83,12 @@ export default function ForgotPasswordPage() {
     }
 
     const supabase = createClient();
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      "/forgot-password?recovery=1"
+    )}`;
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      targetEmail
+      targetEmail,
+      { redirectTo }
     );
     if (resetError) {
       setError(resetError.message);
