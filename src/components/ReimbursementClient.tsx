@@ -187,10 +187,10 @@ export function ReimbursementClient({
     setFItems(
       r.items.length > 0
         ? r.items.map((it) => ({
-            description: it.description,
-            amount: String(Number(it.amount)),
-            notes: it.notes ?? "",
-          }))
+          description: it.description,
+          amount: String(Number(it.amount)),
+          notes: it.notes ?? "",
+        }))
         : [{ description: "", amount: "", notes: "" }]
     );
     setFAttachments(r.attachments ?? []);
@@ -329,75 +329,85 @@ export function ReimbursementClient({
   }
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5B91A3]">
-            Approval Keuangan
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-[#131B2B]">
-            Pengajuan &amp; Reimbursement
-          </h1>
-          <p className="text-sm text-[#5B91A3] mt-0.5">
-            Buat pengajuan dana atau klaim reimbursement, tanda tangani, lalu
-            bagikan link TTD ke penyetuju.
+    <div className="space-y-4">
+      {/* BENTO TOP SECTION: Header + Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <div className="lg:col-span-7 bg-white border border-[#A6C8E2]/80 rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B91A3]">
+              Approval Keuangan
+            </p>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#131B2B] mt-0.5">
+              Pengajuan &amp; Reimbursement
+            </h1>
+          </div>
+          <p className="text-xs sm:text-sm text-[#5B91A3] mt-1.5">
+            Ajukan dana atau klaim biaya, tanda tangani, dan kirim link TTD ke penyetuju.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex gap-2">
-          <button
-            type="button"
-            onClick={() => openCreate("PENGAJUAN")}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#A6C8E2] bg-white text-[#2F4A63] text-sm font-semibold hover:bg-[#F4F8FB] cursor-pointer"
-          >
-            <HandCoins className="w-4 h-4" />
-            Pengajuan Dana
-          </button>
-          <button
-            type="button"
-            onClick={() => openCreate("REIMBURSEMENT")}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Reimbursement
-          </button>
+
+        <div className="lg:col-span-5 bg-white border border-[#A6C8E2]/80 rounded-3xl p-3.5 sm:p-4 flex flex-col justify-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5B91A3] px-0.5">
+            Buat Dokumen Baru
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => openCreate("PENGAJUAN")}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] text-xs sm:text-sm font-bold hover:bg-[#A6C8E2]/25 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <HandCoins className="w-4 h-4 shrink-0" />
+              <span className="truncate">Pengajuan Dana</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreate("REIMBURSEMENT")}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[#2F4A63] text-white text-xs sm:text-sm font-bold hover:bg-[#131B2B] active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span className="truncate">Reimbursement</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* BENTO SUMMARY GRID: Highlight Pending + 2 Secondary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <SummaryCard
           label="Menunggu TTD"
           count={summary.pendingCount}
           amount={summary.pending}
-          className="border-amber-200 bg-amber-50/40"
+          className="col-span-2 border-amber-200/90 bg-amber-50/50"
           labelClass="text-amber-700"
+          featured
         />
         <SummaryCard
-          label="Disetujui (Belum Dibayar)"
+          label="Disetujui"
+          sublabel="Belum dibayar"
           count={summary.approvedCount}
           amount={summary.approved}
-          className="border-[#B7D894] bg-[#CFEAE0]/25"
+          className="col-span-1 border-[#B7D894] bg-[#CFEAE0]/25"
           labelClass="text-[#2F4A63]"
         />
         <SummaryCard
           label="Sudah Dibayar"
+          sublabel="Selesai"
           count={summary.paidCount}
           amount={summary.paid}
-          className="border-[#619DC6] bg-[#A6C8E2]/20"
+          className="col-span-1 border-[#619DC6]/70 bg-[#A6C8E2]/20"
           labelClass="text-[#131B2B]"
         />
       </div>
 
-      {/* Filters */}
-      <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 sm:p-4 grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3">
+      {/* BENTO FILTER BAR */}
+      <div className="bg-white border border-[#A6C8E2]/80 rounded-3xl p-3 sm:p-4 grid grid-cols-2 md:grid-cols-12 gap-2">
         <div className="relative col-span-2 md:col-span-6">
-          <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#5B91A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nomor, keperluan, atau nama pemohon..."
-            className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+            placeholder="Cari nomor, keperluan, atau pemohon..."
+            className="w-full h-10 pl-9 pr-3 rounded-2xl border border-[#A6C8E2]/80 bg-[#F4F8FB]/60 text-xs sm:text-sm text-[#131B2B] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#2F4A63]"
           />
         </div>
         <FilterSelect
@@ -421,55 +431,64 @@ export function ReimbursementClient({
         />
       </div>
 
-      {/* List */}
+      {/* BENTO LIST / TABLE */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-10 text-center space-y-2">
+        <div className="bg-white border border-[#A6C8E2]/80 rounded-3xl p-8 sm:p-10 text-center space-y-2">
           <Receipt className="w-8 h-8 text-[#A6C8E2] mx-auto" />
-          <p className="text-sm font-semibold text-[#131B2B]">
+          <p className="text-sm font-bold text-[#131B2B]">
             Belum ada pengajuan
           </p>
           <p className="text-xs text-[#5B91A3]">
-            Klik <strong>Reimbursement</strong> atau <strong>Pengajuan Dana</strong> untuk membuat yang pertama.
+            Klik <strong>Reimbursement</strong> atau <strong>Pengajuan Dana</strong> untuk membuat dokumen baru.
           </p>
         </div>
       ) : (
         <>
-          {/* Mobile cards (2 kolom) */}
-          <div className="md:hidden grid grid-cols-2 gap-2.5">
+          {/* Mobile Bento Cards */}
+          <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {filtered.map((r) => (
               <div
                 key={r.id}
-                className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 flex flex-col justify-between gap-2"
+                className="bg-white border border-[#A6C8E2]/80 rounded-3xl p-3.5 flex flex-col justify-between gap-2.5 shadow-[0_2px_10px_-6px_rgba(19,27,43,0.18)]"
               >
                 <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#5B91A3] truncate">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#F4F8FB] border border-[#A6C8E2]/60 text-[10px] font-bold uppercase tracking-wider text-[#2F4A63] truncate">
                       {r.request_type === "PENGAJUAN" ? "Pengajuan" : "Reimburse"}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full border text-[9px] font-semibold shrink-0 ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
                     >
                       {REIMBURSEMENT_STATUS_LABELS[r.status]}
                     </span>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => setViewing(r)}
-                    className="text-xs font-bold text-[#131B2B] text-left line-clamp-2 leading-snug w-full"
+                    className="text-sm font-bold text-[#131B2B] text-left line-clamp-2 leading-snug w-full pt-0.5 cursor-pointer"
                   >
                     {r.title}
                   </button>
-                  <p className="text-[10px] text-slate-500 font-mono truncate">
-                    {r.request_no}
-                  </p>
-                  <p className="text-[10px] text-[#5B91A3] truncate">
-                    {formatDateShort(r.request_date)} • {r.requester_name}
+
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#5B91A3]">
+                    <span className="font-mono font-semibold text-slate-600 truncate">
+                      {r.request_no}
+                    </span>
+                    <span className="shrink-0">{formatDateShort(r.request_date)}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    Pemohon: <span className="font-medium text-[#131B2B]">{r.requester_name}</span>
                   </p>
                 </div>
-                <div className="pt-2 border-t border-slate-100 space-y-2">
-                  <p className="text-xs font-bold text-[#131B2B] tabular-nums truncate">
-                    Rp {formatCurrency(r.total_amount)}
-                  </p>
+
+                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-[#5B91A3] leading-none">Total</p>
+                    <p className="text-sm font-bold text-[#131B2B] tabular-nums truncate mt-0.5">
+                      Rp {formatCurrency(r.total_amount)}
+                    </p>
+                  </div>
                   <RowActions
                     r={r}
                     busy={busyId === r.id}
@@ -480,15 +499,14 @@ export function ReimbursementClient({
                     }}
                     onEdit={() => openEdit(r)}
                     onDelete={() => void handleDelete(r)}
-                    compact
                   />
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Desktop table */}
-          <div className="hidden md:block bg-white border border-[#A6C8E2]/70 rounded-2xl overflow-hidden">
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-white border border-[#A6C8E2]/80 rounded-3xl overflow-hidden">
             <table className="w-full text-xs">
               <thead className="bg-[#F4F8FB] text-[#2F4A63] uppercase tracking-wider text-[11px]">
                 <tr>
@@ -517,7 +535,7 @@ export function ReimbursementClient({
                       <button
                         type="button"
                         onClick={() => setViewing(r)}
-                        className="font-semibold text-[#131B2B] hover:text-[#2F4A63] text-left truncate block w-full"
+                        className="font-semibold text-[#131B2B] hover:text-[#2F4A63] text-left truncate block w-full cursor-pointer"
                       >
                         {r.title}
                       </button>
@@ -560,7 +578,7 @@ export function ReimbursementClient({
       {/* FORM MODAL */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
             <div className="sticky top-0 bg-white z-10 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
               <div>
                 <h2 className="text-base font-bold text-[#131B2B]">
@@ -583,7 +601,7 @@ export function ReimbursementClient({
 
             <div className="px-5 sm:px-6 py-4 space-y-4">
               {/* Type toggle */}
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F4F8FB] border border-[#A6C8E2]/60">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#F4F8FB] border border-[#A6C8E2]/60">
                 {(["REIMBURSEMENT", "PENGAJUAN"] as const).map((t) => (
                   <button
                     key={t}
@@ -599,11 +617,10 @@ export function ReimbursementClient({
                         );
                       }
                     }}
-                    className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                      fType === t
+                    className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${fType === t
                         ? "bg-[#2F4A63] text-white shadow-sm"
                         : "text-[#2F4A63] hover:bg-white"
-                    }`}
+                      }`}
                   >
                     {REIMBURSEMENT_TYPE_LABELS[t]}
                   </button>
@@ -709,7 +726,7 @@ export function ReimbursementClient({
                 {fItems.map((it, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-12 gap-2 items-start bg-[#F4F8FB] border border-[#A6C8E2]/50 rounded-xl p-2"
+                    className="grid grid-cols-12 gap-2 items-start bg-[#F4F8FB] border border-[#A6C8E2]/50 rounded-2xl p-2.5"
                   >
                     <input
                       value={it.description}
@@ -755,7 +772,7 @@ export function ReimbursementClient({
                     </button>
                   </div>
                 ))}
-                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#2F4A63] text-white">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#2F4A63] text-white">
                   <span className="text-xs font-semibold">Total</span>
                   <span className="text-sm font-bold tabular-nums">
                     Rp {formatCurrency(formTotal)}
@@ -775,7 +792,7 @@ export function ReimbursementClient({
                       <img
                         src={src}
                         alt={`Lampiran ${i + 1}`}
-                        className="w-16 h-16 object-cover rounded-lg border border-[#A6C8E2]"
+                        className="w-16 h-16 object-cover rounded-xl border border-[#A6C8E2]"
                       />
                       <button
                         type="button"
@@ -787,7 +804,7 @@ export function ReimbursementClient({
                     </div>
                   ))}
                   {fAttachments.length < 5 && (
-                    <label className="w-16 h-16 rounded-lg border border-dashed border-[#5B91A3] bg-[#F4F8FB] text-[#2F4A63] flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:bg-[#A6C8E2]/20">
+                    <label className="w-16 h-16 rounded-xl border border-dashed border-[#5B91A3] bg-[#F4F8FB] text-[#2F4A63] flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:bg-[#A6C8E2]/20">
                       <ImagePlus className="w-4 h-4" />
                       <span className="text-[9px] font-semibold">Upload</span>
                       <input
@@ -826,7 +843,7 @@ export function ReimbursementClient({
               </div>
 
               {formError && (
-                <p className="text-xs text-[#8E1523] bg-[#8E1523]/10 px-3 py-2 rounded-lg">
+                <p className="text-xs text-[#8E1523] bg-[#8E1523]/10 px-3 py-2 rounded-xl">
                   {formError}
                 </p>
               )}
@@ -862,7 +879,7 @@ export function ReimbursementClient({
       {/* DETAIL MODAL */}
       {viewing && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
             <div className="sticky top-0 bg-white z-10 flex items-center justify-between px-5 sm:px-6 py-3 border-b border-slate-100">
               <span
                 className={`px-2.5 py-1 rounded-full border text-[11px] font-bold ${REIMBURSEMENT_STATUS_STYLES[viewing.status]}`}
@@ -875,7 +892,7 @@ export function ReimbursementClient({
                     type="button"
                     disabled={busyId === viewing.id}
                     onClick={() => void handleMarkPaid(viewing)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold hover:bg-[#B7D894] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold hover:bg-[#B7D894] cursor-pointer"
                   >
                     <Wallet className="w-3.5 h-3.5" />
                     Tandai Dibayar
@@ -886,7 +903,7 @@ export function ReimbursementClient({
                     href={`/sign/reimbursement/${viewing.sign_token}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#A6C8E2] text-[#2F4A63] text-xs font-semibold hover:bg-[#F4F8FB]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#A6C8E2] text-[#2F4A63] text-xs font-semibold hover:bg-[#F4F8FB]"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     Cetak
@@ -915,10 +932,10 @@ export function ReimbursementClient({
       {/* SHARE LINK MODAL */}
       {sharing && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#2F4A63] text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#2F4A63] text-white flex items-center justify-center shrink-0">
                   <Share2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -940,13 +957,13 @@ export function ReimbursementClient({
             </div>
 
             {sharing.status === "DRAFT" ? (
-              <p className="text-xs text-[#2F4A63] bg-[#F4F8FB] border border-[#A6C8E2] rounded-xl p-3">
+              <p className="text-xs text-[#2F4A63] bg-[#F4F8FB] border border-[#A6C8E2] rounded-2xl p-3">
                 Pengajuan ini masih <strong>Draft</strong>. Buka <strong>Edit</strong> lalu
                 klik <strong>Kirim &amp; Buat Link TTD</strong> agar link bisa ditandatangani.
               </p>
             ) : (
               <>
-                <div className="rounded-xl border border-[#B7D894] bg-[#CFEAE0]/30 p-3 text-xs text-[#131B2B] space-y-1">
+                <div className="rounded-2xl border border-[#B7D894] bg-[#CFEAE0]/30 p-3 text-xs text-[#131B2B] space-y-1">
                   <p className="font-bold">👉 Link ini untuk atasan / penyetuju</p>
                   <p className="text-[#2F4A63]">
                     Penyetuju cukup membuka link, meninjau rincian, lalu tanda tangan
@@ -975,7 +992,7 @@ export function ReimbursementClient({
                 <button
                   type="button"
                   onClick={() => shareWhatsApp(sharing)}
-                  className="w-full py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold hover:brightness-95 cursor-pointer"
+                  className="w-full py-2.5 rounded-2xl bg-[#25D366] text-white text-sm font-semibold hover:brightness-95 cursor-pointer"
                 >
                   Kirim via WhatsApp
                 </button>
@@ -986,7 +1003,7 @@ export function ReimbursementClient({
       )}
 
       {toast && (
-        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[#131B2B] text-white text-xs font-semibold shadow-lg">
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#131B2B] text-white text-xs font-semibold shadow-lg">
           {toast}
         </div>
       )}
@@ -1022,7 +1039,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+        className="w-full h-10 appearance-none pl-3 pr-8 rounded-2xl border border-[#A6C8E2]/80 bg-[#F4F8FB]/60 text-xs sm:text-sm text-[#131B2B] focus:bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
       >
         {options.map(([v, l]) => (
           <option key={v} value={v}>
@@ -1037,23 +1054,42 @@ function FilterSelect({
 
 function SummaryCard({
   label,
+  sublabel,
   count,
   amount,
   className,
   labelClass,
+  featured = false,
 }: {
   label: string;
+  sublabel?: string;
   count: number;
   amount: number;
   className: string;
   labelClass: string;
+  featured?: boolean;
 }) {
   return (
-    <div className={`bg-white border rounded-2xl p-4 ${className}`}>
-      <p className={`text-[11px] font-semibold uppercase tracking-wider ${labelClass}`}>
-        {label} ({count})
-      </p>
-      <p className="text-lg font-bold text-[#131B2B] tabular-nums mt-1 truncate">
+    <div className={`border rounded-3xl p-3.5 sm:p-4 flex flex-col justify-between ${className}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className={`text-[11px] font-bold uppercase tracking-wider truncate ${labelClass}`}>
+            {label} ({count})
+          </p>
+          {sublabel && (
+            <p className="text-[10px] text-[#5B91A3] truncate">{sublabel}</p>
+          )}
+        </div>
+        {featured && (
+          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
+            Perlu TTD
+          </span>
+        )}
+      </div>
+      <p
+        className={`${featured ? "text-lg sm:text-xl" : "text-sm sm:text-base"
+          } font-bold text-[#131B2B] tabular-nums mt-2 truncate`}
+      >
         Rp {formatCurrency(amount)}
       </p>
     </div>
@@ -1067,7 +1103,6 @@ function RowActions({
   onShare,
   onEdit,
   onDelete,
-  compact = false,
 }: {
   r: ReimbursementRequestWithItems;
   busy: boolean;
@@ -1075,52 +1110,48 @@ function RowActions({
   onShare: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  compact?: boolean;
 }) {
   const locked = r.status === "APPROVED" || r.status === "PAID";
-  const iconCls = compact ? "w-3.5 h-3.5" : "w-4 h-4";
   return (
-    <div className={`flex items-center ${compact ? "justify-between" : "justify-end"} gap-1`}>
+    <div className="flex items-center justify-end gap-1 shrink-0">
       {r.status === "PENDING_SIGN" ? (
         <button
           type="button"
           onClick={onShare}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] text-[11px] font-semibold hover:bg-[#A6C8E2]/55 cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#2F4A63] text-white text-[11px] font-semibold hover:bg-[#131B2B] cursor-pointer"
         >
           <Share2 className="w-3 h-3" />
-          {compact ? "TTD" : "Link TTD"}
+          Link TTD
         </button>
       ) : (
         <button
           type="button"
           onClick={onView}
-          className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+          className="p-1.5 rounded-xl bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/35 cursor-pointer"
           title="Lihat"
         >
-          <Eye className={iconCls} />
+          <Eye className="w-3.5 h-3.5" />
         </button>
       )}
-      <div className="flex items-center gap-0.5">
-        {!locked && (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
-            title="Edit"
-          >
-            <Pencil className={iconCls} />
-          </button>
-        )}
+      {!locked && (
         <button
           type="button"
-          disabled={busy}
-          onClick={onDelete}
-          className="p-1 rounded-lg text-slate-400 hover:text-[#8E1523] hover:bg-red-50 cursor-pointer"
-          title="Hapus"
+          onClick={onEdit}
+          className="p-1.5 rounded-xl text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+          title="Edit"
         >
-          {busy ? <Loader2 className={`${iconCls} animate-spin`} /> : <Trash2 className={iconCls} />}
+          <Pencil className="w-3.5 h-3.5" />
         </button>
-      </div>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onDelete}
+        className="p-1.5 rounded-xl text-slate-400 hover:text-[#8E1523] hover:bg-red-50 cursor-pointer"
+        title="Hapus"
+      >
+        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+      </button>
     </div>
   );
 }
