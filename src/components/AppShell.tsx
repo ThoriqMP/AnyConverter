@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -85,16 +85,18 @@ const NAV_ITEMS = [
   },
 ];
 
-// 3 slot utama di Mobile Bottom Dock (slot ke-4 dipakai tombol Menu Hamburger)
+// Slot pada grid-cols-5 di Mobile Bottom Dock:
+// index 0: Beranda | index 1: Utang | index 2: (+) | index 3: Reimburse | index 4: Menu
 const MOBILE_LEFT_NAV = [
-  { href: "/dashboard", label: "Beranda", icon: Home },
-  { href: "/kartu-utang", label: "Utang", icon: WalletCards },
+  { href: "/dashboard", label: "Beranda", icon: Home, gridIndex: 0 },
+  { href: "/kartu-utang", label: "Utang", icon: WalletCards, gridIndex: 1 },
 ];
 
 const MOBILE_RIGHT_MAIN = {
   href: "/reimbursement",
   label: "Reimburse",
   icon: Receipt,
+  gridIndex: 3,
 };
 
 export function AppShell({
@@ -116,6 +118,11 @@ export function AppShell({
   const [activeMobileSheet, setActiveMobileSheet] = useState<
     "quick" | "menu" | null
   >(null);
+
+  // Tutup sheet otomatis saat rute berpindah
+  useEffect(() => {
+    setActiveMobileSheet(null);
+  }, [pathname]);
 
   // Workspace Branding Modal
   const [wsName, setWsName] = useState(workspaceName);
@@ -188,6 +195,21 @@ export function AppShell({
       item.href !== MOBILE_RIGHT_MAIN.href
   );
 
+  // Hitung posisi slot aktif (0, 1, 3, atau 4) untuk sliding pill di bottom nav mobile
+  const activeDockSlotIndex: number | null =
+    activeMobileSheet === "menu"
+      ? 4
+      : MOBILE_LEFT_NAV.find(
+        (item) =>
+          pathname === item.href || pathname.startsWith(`${item.href}/`)
+      )?.gridIndex ??
+      (pathname === MOBILE_RIGHT_MAIN.href ||
+        pathname.startsWith(`${MOBILE_RIGHT_MAIN.href}/`)
+        ? MOBILE_RIGHT_MAIN.gridIndex
+        : isOverflowRouteActive
+          ? 4
+          : null);
+
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);
@@ -204,6 +226,40 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-[#F4F8FB] text-[#131B2B]">
+      <style>{`
+        @keyframes popupFromMenu {
+          0% {
+            opacity: 0;
+            transform: translateY(16px) scale(0.9);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        @keyframes popupFromCenter {
+          0% {
+            opacity: 0;
+            transform: translateY(16px) scale(0.94);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        @keyframes navPillPulse {
+          0% {
+            transform: scale(0.9);
+          }
+          60% {
+            transform: scale(1.04);
+          }
+          100% {
+            transform: scale(1);
+          }
+        }
+      `}</style>
+
       {/* Desktop Left Sidebar */}
       <aside
         className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 z-30 bg-[#131B2B] text-white border-r border-[#2F4A63]/60 transition-all duration-200 ${collapsed ? "md:w-[72px]" : "md:w-64"
@@ -404,7 +460,7 @@ export function AppShell({
         <Link
           href="/dashboard"
           aria-label="Beranda AnyConverter"
-          className="md:hidden fixed top-3 left-3 z-30 p-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-[#A6C8E2]/80 shadow-[0_8px_20px_-6px_rgba(19,27,43,0.22)] hover:scale-105 transition-transform"
+          className="md:hidden fixed top-3 left-3 z-30 p-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-[#A6C8E2]/80 shadow-[0_8px_20px_-6px_rgba(19,27,43,0.22)] hover:scale-105 active:scale-95 transition-transform"
         >
           <AppLogo size="sm" />
         </Link>
@@ -427,7 +483,12 @@ export function AppShell({
           onClick={() => setActiveMobileSheet(null)}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-3xl border border-[#A6C8E2] shadow-2xl p-4 space-y-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
+            style={{
+              animation:
+                "popupFromCenter 230ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+              transformOrigin: "50% 100%",
+            }}
+            className="w-full max-w-lg bg-white rounded-3xl border border-[#A6C8E2] shadow-2xl p-4 space-y-2.5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-1 pb-1">
@@ -442,7 +503,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setActiveMobileSheet(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 active:scale-95 transition-transform"
                 aria-label="Tutup menu cepat"
               >
                 <X className="w-4 h-4" />
@@ -452,7 +513,7 @@ export function AppShell({
             <Link
               href="/dashboard#converter"
               onClick={() => setActiveMobileSheet(null)}
-              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 active:scale-[0.98] transition-all"
             >
               <div className="w-10 h-10 rounded-xl bg-[#2F4A63] text-white flex items-center justify-center shrink-0">
                 <FileSpreadsheet className="w-5 h-5" />
@@ -470,7 +531,7 @@ export function AppShell({
             <Link
               href="/kartu-utang"
               onClick={() => setActiveMobileSheet(null)}
-              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 active:scale-[0.98] transition-all"
             >
               <div className="w-10 h-10 rounded-xl bg-[#619DC6] text-white flex items-center justify-center shrink-0">
                 <WalletCards className="w-5 h-5" />
@@ -486,7 +547,7 @@ export function AppShell({
             <Link
               href="/petty-cash"
               onClick={() => setActiveMobileSheet(null)}
-              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 active:scale-[0.98] transition-all"
             >
               <div className="w-10 h-10 rounded-xl bg-[#5B91A3] text-white flex items-center justify-center shrink-0">
                 <Banknote className="w-5 h-5" />
@@ -502,7 +563,7 @@ export function AppShell({
             <Link
               href="/reimbursement"
               onClick={() => setActiveMobileSheet(null)}
-              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 active:scale-[0.98] transition-all"
             >
               <div className="w-10 h-10 rounded-xl bg-[#131B2B] text-white flex items-center justify-center shrink-0">
                 <Receipt className="w-5 h-5" />
@@ -530,7 +591,12 @@ export function AppShell({
           onClick={() => setActiveMobileSheet(null)}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-3xl border border-[#A6C8E2] shadow-2xl p-4 space-y-3 max-h-[78vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-200 origin-bottom-right"
+            style={{
+              animation:
+                "popupFromMenu 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+              transformOrigin: "92% 100%",
+            }}
+            className="w-full max-w-lg bg-white rounded-3xl border border-[#A6C8E2] shadow-2xl p-4 space-y-3 max-h-[78vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Pop-up Menu */}
@@ -544,14 +610,14 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setActiveMobileSheet(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"
+                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 active:scale-95 transition-transform"
                 aria-label="Tutup menu"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Grid Semua Menu (Muat banyak menu tanpa bikin penuh) */}
+            {/* Grid Semua Menu */}
             <div className="grid grid-cols-2 gap-2">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;
@@ -563,14 +629,14 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setActiveMobileSheet(null)}
-                    className={`flex items-center justify-between gap-2 p-3 rounded-2xl border text-xs font-bold transition-all ${active
+                    className={`flex items-center justify-between gap-2 p-3 rounded-2xl border text-xs font-bold active:scale-95 transition-all duration-150 ${active
                         ? "bg-[#2F4A63] text-white border-[#2F4A63] shadow-sm"
                         : "bg-[#F4F8FB] text-[#131B2B] border-[#A6C8E2]/70 hover:bg-[#A6C8E2]/25"
                       }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${active ? "text-[#CFEAE0]" : "text-[#2F4A63]"
+                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${active ? "text-[#CFEAE0] scale-105" : "text-[#2F4A63]"
                           }`}
                       />
                       <span className="truncate">{item.label}</span>
@@ -628,7 +694,7 @@ export function AppShell({
                     setShowWsModal(true);
                   }}
                   title="Edit Workspace"
-                  className="p-1.5 rounded-lg text-[#2F4A63] hover:bg-[#A6C8E2]/30 shrink-0"
+                  className="p-1.5 rounded-lg text-[#2F4A63] hover:bg-[#A6C8E2]/30 active:scale-95 transition-transform shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -638,7 +704,7 @@ export function AppShell({
                 type="button"
                 disabled={signingOut}
                 onClick={() => void handleSignOut()}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-2xl bg-[#8E1523]/10 text-[#8E1523] hover:bg-[#8E1523] hover:text-white text-xs font-bold transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-2xl bg-[#8E1523]/10 text-[#8E1523] hover:bg-[#8E1523] hover:text-white active:scale-95 text-xs font-bold transition-all shrink-0 cursor-pointer"
               >
                 {signingOut ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -654,7 +720,7 @@ export function AppShell({
 
       {/* ================================================================= */}
       {/* Mobile Full-Rounded Floating Bottom Navigation Dock (5 Slots)     */}
-      {/* [Beranda] [Utang] [ + ] [Reimburse] [Menu ☰]                      */}
+      {/* Dengan Sliding Active Pill saat berpindah halaman                 */}
       {/* ================================================================= */}
       {!isKartuUtangBranch && (
         <div className="md:hidden fixed bottom-3 inset-x-0 z-40 px-3 pointer-events-none">
@@ -662,29 +728,48 @@ export function AppShell({
             aria-label="Navigasi utama mobile"
             className="pointer-events-auto relative mx-auto w-full max-w-lg rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] px-2 py-1.5 grid grid-cols-5 items-center gap-1"
           >
+            {/* Sliding Active Pill yang meluncur antar slot saat rute berubah */}
+            {activeDockSlotIndex !== null && (
+              <div
+                key={pathname + (activeMobileSheet ?? "")}
+                aria-hidden="true"
+                style={{
+                  width: "calc((100% - 1rem - 0.25rem) / 5)",
+                  transform: `translateX(calc(${activeDockSlotIndex} * (100% + 0.0625rem)))`,
+                  animation:
+                    "navPillPulse 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+                className="pointer-events-none absolute top-1.5 bottom-1.5 left-2 rounded-full bg-[#2F4A63] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0"
+              />
+            )}
+
             {/* Slot 1 & 2: Kiri */}
             {MOBILE_LEFT_NAV.map((item) => {
               const Icon = item.icon;
               const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+                activeMobileSheet !== "menu" &&
+                (pathname === item.href || pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveMobileSheet(null)}
-                  className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold transition-all duration-200 ${active
-                      ? "bg-[#2F4A63] text-white shadow-sm"
-                      : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 ${active
+                      ? "text-white"
+                      : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                     }`}
                 >
-                  <Icon className="w-5 h-5 shrink-0" />
+                  <Icon
+                    className={`w-5 h-5 shrink-0 transition-transform duration-200 ${active ? "scale-110 -translate-y-0.5" : "scale-100"
+                      }`}
+                  />
                   <span className="truncate max-w-full">{item.label}</span>
                 </Link>
               );
             })}
 
             {/* Slot 3 (Tengah): Quick Action (+) */}
-            <div className="flex items-center justify-center">
+            <div className="relative z-10 flex items-center justify-center">
               <button
                 type="button"
                 onClick={() =>
@@ -694,8 +779,8 @@ export function AppShell({
                 }
                 aria-label="Akses cepat fitur"
                 aria-expanded={activeMobileSheet === "quick"}
-                className={`-mt-6 w-13 h-13 rounded-full flex items-center justify-center shadow-[0_10px_24px_-4px_rgba(19,27,43,0.45)] border-4 border-[#F4F8FB] transition-transform duration-200 cursor-pointer ${activeMobileSheet === "quick"
-                    ? "bg-[#131B2B] text-white rotate-45"
+                className={`-mt-6 w-13 h-13 rounded-full flex items-center justify-center shadow-[0_10px_24px_-4px_rgba(19,27,43,0.45)] border-4 border-[#F4F8FB] active:scale-90 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${activeMobileSheet === "quick"
+                    ? "bg-[#131B2B] text-white rotate-45 scale-105"
                     : "bg-[#2F4A63] text-white hover:bg-[#131B2B]"
                   }`}
               >
@@ -707,18 +792,22 @@ export function AppShell({
             {(() => {
               const RightIcon = MOBILE_RIGHT_MAIN.icon;
               const active =
-                pathname === MOBILE_RIGHT_MAIN.href ||
-                pathname.startsWith(`${MOBILE_RIGHT_MAIN.href}/`);
+                activeMobileSheet !== "menu" &&
+                (pathname === MOBILE_RIGHT_MAIN.href ||
+                  pathname.startsWith(`${MOBILE_RIGHT_MAIN.href}/`));
               return (
                 <Link
                   href={MOBILE_RIGHT_MAIN.href}
                   onClick={() => setActiveMobileSheet(null)}
-                  className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold transition-all duration-200 ${active
-                      ? "bg-[#2F4A63] text-white shadow-sm"
-                      : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 ${active
+                      ? "text-white"
+                      : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                     }`}
                 >
-                  <RightIcon className="w-5 h-5 shrink-0" />
+                  <RightIcon
+                    className={`w-5 h-5 shrink-0 transition-transform duration-200 ${active ? "scale-110 -translate-y-0.5" : "scale-100"
+                      }`}
+                  />
                   <span className="truncate max-w-full">
                     {MOBILE_RIGHT_MAIN.label}
                   </span>
@@ -736,15 +825,18 @@ export function AppShell({
               }
               aria-label="Buka semua menu"
               aria-expanded={activeMobileSheet === "menu"}
-              className={`min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold transition-all duration-200 cursor-pointer ${activeMobileSheet === "menu" || isOverflowRouteActive
-                  ? "bg-[#2F4A63] text-white shadow-sm"
-                  : "text-[#2F4A63]/85 hover:text-[#131B2B] hover:bg-[#A6C8E2]/25"
+              className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 cursor-pointer ${activeMobileSheet === "menu" || isOverflowRouteActive
+                  ? "text-white"
+                  : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                 }`}
             >
               {activeMobileSheet === "menu" ? (
-                <X className="w-5 h-5 shrink-0" />
+                <X className="w-5 h-5 shrink-0 transition-transform duration-200 rotate-90 scale-110" />
               ) : (
-                <Menu className="w-5 h-5 shrink-0" />
+                <Menu
+                  className={`w-5 h-5 shrink-0 transition-transform duration-200 ${isOverflowRouteActive ? "scale-110 -translate-y-0.5" : ""
+                    }`}
+                />
               )}
               <span className="truncate max-w-full">Menu</span>
             </button>
