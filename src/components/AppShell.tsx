@@ -227,6 +227,14 @@ export function AppShell({
   return (
     <div className="min-h-screen flex bg-[#F4F8FB] text-[#131B2B]">
       <style>{`
+        @keyframes backdropFadeIn {
+          0% {
+            opacity: 0;
+          }
+          100% {
+            opacity: 1;
+          }
+        }
         @keyframes popupFromMenu {
           0% {
             opacity: 0;
@@ -247,15 +255,15 @@ export function AppShell({
             transform: translateY(0) scale(1);
           }
         }
-        @keyframes navPillPulse {
+        @keyframes navPillStretch {
           0% {
-            transform: scale(0.9);
+            transform: scaleX(0.92) scaleY(0.96);
           }
-          60% {
-            transform: scale(1.04);
+          50% {
+            transform: scaleX(1.06) scaleY(0.94);
           }
           100% {
-            transform: scale(1);
+            transform: scaleX(1) scaleY(1);
           }
         }
       `}</style>
@@ -479,6 +487,9 @@ export function AppShell({
       {/* ================================================================= */}
       {!isKartuUtangBranch && activeMobileSheet === "quick" && (
         <div
+          style={{
+            animation: "backdropFadeIn 180ms ease-out forwards",
+          }}
           className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center pb-22 px-3"
           onClick={() => setActiveMobileSheet(null)}
         >
@@ -587,6 +598,9 @@ export function AppShell({
       {/* ================================================================= */}
       {!isKartuUtangBranch && activeMobileSheet === "menu" && (
         <div
+          style={{
+            animation: "backdropFadeIn 180ms ease-out forwards",
+          }}
           className="md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center pb-22 px-3"
           onClick={() => setActiveMobileSheet(null)}
         >
@@ -728,19 +742,26 @@ export function AppShell({
             aria-label="Navigasi utama mobile"
             className="pointer-events-auto relative mx-auto w-full max-w-lg rounded-full bg-white/95 backdrop-blur-lg border border-[#A6C8E2]/90 shadow-[0_14px_36px_-8px_rgba(19,27,43,0.28)] px-2 py-1.5 grid grid-cols-5 items-center gap-1"
           >
-            {/* Sliding Active Pill yang meluncur antar slot saat rute berubah */}
+            {/* Outer wrapper hanya mengurus posisi slide (tanpa key remount) */}
             {activeDockSlotIndex !== null && (
               <div
-                key={pathname + (activeMobileSheet ?? "")}
                 aria-hidden="true"
                 style={{
-                  width: "calc((100% - 1rem - 0.25rem) / 5)",
-                  transform: `translateX(calc(${activeDockSlotIndex} * (100% + 0.0625rem)))`,
-                  animation:
-                    "navPillPulse 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  width: "calc((100% - 2rem) / 5)",
+                  transform: `translateX(calc(${activeDockSlotIndex} * (100% + 0.25rem)))`,
                 }}
-                className="pointer-events-none absolute top-1.5 bottom-1.5 left-2 rounded-full bg-[#2F4A63] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0"
-              />
+                className="pointer-events-none absolute top-1.5 bottom-1.5 left-2 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0"
+              >
+                {/* Inner pill hanya mengurus stretch animation */}
+                <div
+                  key={`${pathname}-${activeMobileSheet ?? "none"}`}
+                  style={{
+                    animation:
+                      "navPillStretch 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  }}
+                  className="w-full h-full rounded-full bg-[#2F4A63] shadow-sm"
+                />
+              </div>
             )}
 
             {/* Slot 1 & 2: Kiri */}
@@ -754,7 +775,7 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveMobileSheet(null)}
-                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 ${active
+                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-95 transition-colors duration-200 ${active
                       ? "text-white"
                       : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                     }`}
@@ -779,7 +800,7 @@ export function AppShell({
                 }
                 aria-label="Akses cepat fitur"
                 aria-expanded={activeMobileSheet === "quick"}
-                className={`-mt-6 w-13 h-13 rounded-full flex items-center justify-center shadow-[0_10px_24px_-4px_rgba(19,27,43,0.45)] border-4 border-[#F4F8FB] active:scale-90 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${activeMobileSheet === "quick"
+                className={`-mt-6 w-13 h-13 rounded-full flex items-center justify-center shadow-[0_10px_24px_-4px_rgba(19,27,43,0.45)] border-4 border-[#F4F8FB] active:scale-90 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${activeMobileSheet === "quick"
                     ? "bg-[#131B2B] text-white rotate-45 scale-105"
                     : "bg-[#2F4A63] text-white hover:bg-[#131B2B]"
                   }`}
@@ -799,7 +820,7 @@ export function AppShell({
                 <Link
                   href={MOBILE_RIGHT_MAIN.href}
                   onClick={() => setActiveMobileSheet(null)}
-                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 ${active
+                  className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-95 transition-colors duration-200 ${active
                       ? "text-white"
                       : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                     }`}
@@ -825,7 +846,7 @@ export function AppShell({
               }
               aria-label="Buka semua menu"
               aria-expanded={activeMobileSheet === "menu"}
-              className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-92 transition-colors duration-200 cursor-pointer ${activeMobileSheet === "menu" || isOverflowRouteActive
+              className={`relative z-10 min-w-0 flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-full text-[10px] tracking-tight leading-none font-semibold active:scale-95 transition-colors duration-200 cursor-pointer ${activeMobileSheet === "menu" || isOverflowRouteActive
                   ? "text-white"
                   : "text-[#2F4A63]/85 hover:text-[#131B2B]"
                 }`}
