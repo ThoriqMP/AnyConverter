@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/history",
   "/kartu-utang",
   "/petty-cash",
+  "/reimbursement",
   "/profile",
   "/admin",
 ];

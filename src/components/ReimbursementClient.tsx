@@ -1,0 +1,1126 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Eye,
+  FileText,
+  HandCoins,
+  ImagePlus,
+  Loader2,
+  Pencil,
+  Plus,
+  Receipt,
+  Search,
+  Share2,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
+import {
+  deleteReimbursementAction,
+  updateReimbursementStatusAction,
+  upsertReimbursementAction,
+} from "@/app/actions/reimbursement";
+import { SignaturePad } from "@/components/SignaturePad";
+import {
+  REIMBURSEMENT_STATUS_LABELS,
+  REIMBURSEMENT_STATUS_STYLES,
+  REIMBURSEMENT_TYPE_LABELS,
+  ReimbursementDocument,
+} from "@/components/ReimbursementDocument";
+import { formatCurrency, formatDateShort } from "@/lib/format";
+import type {
+  ReimbursementRequestWithItems,
+  ReimbursementStatus,
+  ReimbursementType,
+} from "@/types/database";
+
+type FormItem = { description: string; amount: string; notes: string };
+
+const CATEGORY_OPTIONS = [
+  "Operasional",
+  "Transportasi",
+  "Konsumsi",
+  "ATK & Perlengkapan",
+  "Perjalanan Dinas",
+  "Entertainment",
+  "Lainnya",
+];
+
+const PAYMENT_OPTIONS = ["Transfer Bank", "Tunai", "E-Wallet"];
+
+function todayIso() {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off * 60_000).toISOString().slice(0, 10);
+}
+
+function generateRequestNo(type: ReimbursementType, count: number) {
+  const d = new Date();
+  const prefix = type === "PENGAJUAN" ? "PD" : "RB";
+  const ym = `${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${prefix}-${ym}-${String(count + 1).padStart(3, "0")}`;
+}
+
+export function ReimbursementClient({
+  initialRequests,
+  companyName,
+  companyLogo,
+  defaultRequesterName,
+  defaultSignature,
+}: {
+  initialRequests: ReimbursementRequestWithItems[];
+  companyName: string;
+  companyLogo: string | null;
+  defaultRequesterName: string;
+  defaultSignature: string | null;
+}) {
+  const [requests, setRequests] = useState(initialRequests);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Filters
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState<"ALL" | ReimbursementType>("ALL");
+  const [filterStatus, setFilterStatus] = useState<"ALL" | ReimbursementStatus>("ALL");
+
+  // Form modal
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [fType, setFType] = useState<ReimbursementType>("REIMBURSEMENT");
+  const [fNo, setFNo] = useState("");
+  const [fDate, setFDate] = useState(todayIso());
+  const [fRequester, setFRequester] = useState(defaultRequesterName);
+  const [fDivision, setFDivision] = useState("");
+  const [fTitle, setFTitle] = useState("");
+  const [fCategory, setFCategory] = useState("Operasional");
+  const [fPayment, setFPayment] = useState("Transfer Bank");
+  const [fBank, setFBank] = useState("");
+  const [fNotes, setFNotes] = useState("");
+  const [fItems, setFItems] = useState<FormItem[]>([
+    { description: "", amount: "", notes: "" },
+  ]);
+  const [fAttachments, setFAttachments] = useState<string[]>([]);
+  const [fSignature, setFSignature] = useState<string | null>(defaultSignature);
+  const [saving, setSaving] = useState<null | "draft" | "submit">(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Detail / share
+  const [viewing, setViewing] = useState<ReimbursementRequestWithItems | null>(null);
+  const [sharing, setSharing] = useState<ReimbursementRequestWithItems | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return requests.filter((r) => {
+      if (filterType !== "ALL" && r.request_type !== filterType) return false;
+      if (filterStatus !== "ALL" && r.status !== filterStatus) return false;
+      if (q) {
+        const hay = `${r.request_no} ${r.title} ${r.requester_name} ${r.category ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [requests, search, filterType, filterStatus]);
+
+  const summary = useMemo(() => {
+    const sum = (status: ReimbursementStatus[]) =>
+      requests
+        .filter((r) => status.includes(r.status))
+        .reduce((acc, r) => acc + Number(r.total_amount || 0), 0);
+    return {
+      pending: sum(["PENDING_SIGN"]),
+      pendingCount: requests.filter((r) => r.status === "PENDING_SIGN").length,
+      approved: sum(["APPROVED"]),
+      approvedCount: requests.filter((r) => r.status === "APPROVED").length,
+      paid: sum(["PAID"]),
+      paidCount: requests.filter((r) => r.status === "PAID").length,
+    };
+  }, [requests]);
+
+  const formTotal = fItems.reduce((acc, it) => acc + Number(it.amount || 0), 0);
+
+  function openCreate(type: ReimbursementType) {
+    setEditingId(null);
+    setFType(type);
+    setFNo(
+      generateRequestNo(
+        type,
+        requests.filter((r) => r.request_type === type).length
+      )
+    );
+    setFDate(todayIso());
+    setFRequester(defaultRequesterName);
+    setFDivision("");
+    setFTitle("");
+    setFCategory("Operasional");
+    setFPayment("Transfer Bank");
+    setFBank("");
+    setFNotes("");
+    setFItems([{ description: "", amount: "", notes: "" }]);
+    setFAttachments([]);
+    setFSignature(defaultSignature);
+    setFormError(null);
+    setShowForm(true);
+  }
+
+  function openEdit(r: ReimbursementRequestWithItems) {
+    setEditingId(r.id);
+    setFType(r.request_type);
+    setFNo(r.request_no);
+    setFDate(r.request_date);
+    setFRequester(r.requester_name);
+    setFDivision(r.requester_division ?? "");
+    setFTitle(r.title);
+    setFCategory(r.category ?? "Operasional");
+    setFPayment(r.payment_method ?? "Transfer Bank");
+    setFBank(r.bank_account_info ?? "");
+    setFNotes(r.notes ?? "");
+    setFItems(
+      r.items.length > 0
+        ? r.items.map((it) => ({
+            description: it.description,
+            amount: String(Number(it.amount)),
+            notes: it.notes ?? "",
+          }))
+        : [{ description: "", amount: "", notes: "" }]
+    );
+    setFAttachments(r.attachments ?? []);
+    setFSignature(r.creator_signature_data_url ?? defaultSignature);
+    setFormError(null);
+    setShowForm(true);
+  }
+
+  function handleAttachment(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    for (const file of files) {
+      if (!["image/png", "image/jpeg", "image/jpg"].includes(file.type)) {
+        setFormError("Lampiran harus berupa gambar PNG/JPG.");
+        continue;
+      }
+      if (file.size > 800_000) {
+        setFormError("Ukuran lampiran maksimal 800KB per file.");
+        continue;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          const result = reader.result;
+          setFAttachments((prev) => (prev.length >= 5 ? prev : [...prev, result]));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  async function handleSave(isDraft: boolean) {
+    setFormError(null);
+    const validItems = fItems.filter((it) => it.description.trim());
+    if (validItems.length === 0) {
+      setFormError("Isi minimal 1 rincian item.");
+      return;
+    }
+    if (!isDraft && !fSignature) {
+      setFormError("Bubuhkan tanda tangan pemohon sebelum mengirim pengajuan.");
+      return;
+    }
+    setSaving(isDraft ? "draft" : "submit");
+    const res = await upsertReimbursementAction({
+      id: editingId,
+      request_no: fNo,
+      request_type: fType,
+      request_date: fDate,
+      requester_name: fRequester,
+      requester_division: fDivision,
+      title: fTitle,
+      category: fCategory,
+      payment_method: fPayment,
+      bank_account_info: fBank,
+      notes: fNotes,
+      is_draft: isDraft,
+      attachments: fAttachments,
+      creator_signature_data_url: fSignature,
+      items: validItems.map((it) => ({
+        description: it.description,
+        amount: it.amount || "0",
+        notes: it.notes,
+      })),
+    });
+    setSaving(null);
+    if (res.error || !res.request) {
+      setFormError(res.error || "Gagal menyimpan pengajuan.");
+      return;
+    }
+    const saved = res.request;
+    setRequests((prev) => {
+      const exists = prev.some((r) => r.id === saved.id);
+      return exists
+        ? prev.map((r) => (r.id === saved.id ? saved : r))
+        : [saved, ...prev];
+    });
+    setShowForm(false);
+    if (isDraft) {
+      showToast("Draft pengajuan disimpan.");
+    } else {
+      showToast("Pengajuan dikirim. Bagikan link TTD ke penyetuju.");
+      setSharing(saved);
+      setCopied(false);
+    }
+  }
+
+  async function handleDelete(r: ReimbursementRequestWithItems) {
+    if (!confirm(`Hapus ${REIMBURSEMENT_TYPE_LABELS[r.request_type]} ${r.request_no}?`)) {
+      return;
+    }
+    setBusyId(r.id);
+    const res = await deleteReimbursementAction(r.id);
+    setBusyId(null);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setRequests((prev) => prev.filter((x) => x.id !== r.id));
+    showToast("Pengajuan dihapus.");
+  }
+
+  async function handleMarkPaid(r: ReimbursementRequestWithItems) {
+    setBusyId(r.id);
+    const res = await updateReimbursementStatusAction(r.id, "PAID");
+    setBusyId(null);
+    if (res.error || !res.request) {
+      showToast(res.error || "Gagal memperbarui status.");
+      return;
+    }
+    const updated = res.request;
+    setRequests((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+    if (viewing?.id === updated.id) setViewing(updated);
+    showToast("Ditandai sudah dibayar.");
+  }
+
+  function signLink(r: ReimbursementRequestWithItems) {
+    if (typeof window === "undefined" || !r.sign_token) return "";
+    return `${window.location.origin}/sign/reimbursement/${r.sign_token}`;
+  }
+
+  async function copyLink(r: ReimbursementRequestWithItems) {
+    const link = signLink(r);
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast("Gagal menyalin link.");
+    }
+  }
+
+  function shareWhatsApp(r: ReimbursementRequestWithItems) {
+    const text = `Halo, mohon persetujuan & tanda tangan untuk ${REIMBURSEMENT_TYPE_LABELS[r.request_type]} ${r.request_no} (${r.title}) senilai Rp ${formatCurrency(r.total_amount)}.\n\nBuka link berikut untuk meninjau & tanda tangan:\n${signLink(r)}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  }
+
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5B91A3]">
+            Approval Keuangan
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#131B2B]">
+            Pengajuan &amp; Reimbursement
+          </h1>
+          <p className="text-sm text-[#5B91A3] mt-0.5">
+            Buat pengajuan dana atau klaim reimbursement, tanda tangani, lalu
+            bagikan link TTD ke penyetuju.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:flex gap-2">
+          <button
+            type="button"
+            onClick={() => openCreate("PENGAJUAN")}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#A6C8E2] bg-white text-[#2F4A63] text-sm font-semibold hover:bg-[#F4F8FB] cursor-pointer"
+          >
+            <HandCoins className="w-4 h-4" />
+            Pengajuan Dana
+          </button>
+          <button
+            type="button"
+            onClick={() => openCreate("REIMBURSEMENT")}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Reimbursement
+          </button>
+        </div>
+      </div>
+
+      {/* Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <SummaryCard
+          label="Menunggu TTD"
+          count={summary.pendingCount}
+          amount={summary.pending}
+          className="border-amber-200 bg-amber-50/40"
+          labelClass="text-amber-700"
+        />
+        <SummaryCard
+          label="Disetujui (Belum Dibayar)"
+          count={summary.approvedCount}
+          amount={summary.approved}
+          className="border-[#B7D894] bg-[#CFEAE0]/25"
+          labelClass="text-[#2F4A63]"
+        />
+        <SummaryCard
+          label="Sudah Dibayar"
+          count={summary.paidCount}
+          amount={summary.paid}
+          className="border-[#619DC6] bg-[#A6C8E2]/20"
+          labelClass="text-[#131B2B]"
+        />
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 sm:p-4 grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3">
+        <div className="relative col-span-2 md:col-span-6">
+          <Search className="w-4 h-4 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nomor, keperluan, atau nama pemohon..."
+            className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] placeholder:text-slate-400 focus:outline-none focus:border-[#2F4A63]"
+          />
+        </div>
+        <FilterSelect
+          className="col-span-1 md:col-span-3"
+          value={filterType}
+          onChange={(v) => setFilterType(v as "ALL" | ReimbursementType)}
+          options={[
+            ["ALL", "Semua Jenis"],
+            ["PENGAJUAN", "Pengajuan Dana"],
+            ["REIMBURSEMENT", "Reimbursement"],
+          ]}
+        />
+        <FilterSelect
+          className="col-span-1 md:col-span-3"
+          value={filterStatus}
+          onChange={(v) => setFilterStatus(v as "ALL" | ReimbursementStatus)}
+          options={[
+            ["ALL", "Semua Status"],
+            ...(Object.entries(REIMBURSEMENT_STATUS_LABELS) as [string, string][]),
+          ]}
+        />
+      </div>
+
+      {/* List */}
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-10 text-center space-y-2">
+          <Receipt className="w-8 h-8 text-[#A6C8E2] mx-auto" />
+          <p className="text-sm font-semibold text-[#131B2B]">
+            Belum ada pengajuan
+          </p>
+          <p className="text-xs text-[#5B91A3]">
+            Klik <strong>Reimbursement</strong> atau <strong>Pengajuan Dana</strong> untuk membuat yang pertama.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile cards (2 kolom) */}
+          <div className="md:hidden grid grid-cols-2 gap-2.5">
+            {filtered.map((r) => (
+              <div
+                key={r.id}
+                className="bg-white border border-[#A6C8E2]/70 rounded-2xl p-3 flex flex-col justify-between gap-2"
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#5B91A3] truncate">
+                      {r.request_type === "PENGAJUAN" ? "Pengajuan" : "Reimburse"}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full border text-[9px] font-semibold shrink-0 ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
+                    >
+                      {REIMBURSEMENT_STATUS_LABELS[r.status]}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewing(r)}
+                    className="text-xs font-bold text-[#131B2B] text-left line-clamp-2 leading-snug w-full"
+                  >
+                    {r.title}
+                  </button>
+                  <p className="text-[10px] text-slate-500 font-mono truncate">
+                    {r.request_no}
+                  </p>
+                  <p className="text-[10px] text-[#5B91A3] truncate">
+                    {formatDateShort(r.request_date)} • {r.requester_name}
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <p className="text-xs font-bold text-[#131B2B] tabular-nums truncate">
+                    Rp {formatCurrency(r.total_amount)}
+                  </p>
+                  <RowActions
+                    r={r}
+                    busy={busyId === r.id}
+                    onView={() => setViewing(r)}
+                    onShare={() => {
+                      setSharing(r);
+                      setCopied(false);
+                    }}
+                    onEdit={() => openEdit(r)}
+                    onDelete={() => void handleDelete(r)}
+                    compact
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block bg-white border border-[#A6C8E2]/70 rounded-2xl overflow-hidden">
+            <table className="w-full text-xs">
+              <thead className="bg-[#F4F8FB] text-[#2F4A63] uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="px-4 py-3 text-left">No. / Tanggal</th>
+                  <th className="px-4 py-3 text-left">Jenis</th>
+                  <th className="px-4 py-3 text-left">Keperluan</th>
+                  <th className="px-4 py-3 text-left">Pemohon</th>
+                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((r) => (
+                  <tr key={r.id} className="hover:bg-[#F4F8FB]/60">
+                    <td className="px-4 py-3">
+                      <p className="font-mono font-bold text-[#131B2B]">{r.request_no}</p>
+                      <p className="text-[11px] text-[#5B91A3]">
+                        {formatDateShort(r.request_date)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-[#2F4A63] font-semibold">
+                      {REIMBURSEMENT_TYPE_LABELS[r.request_type]}
+                    </td>
+                    <td className="px-4 py-3 max-w-[260px]">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(r)}
+                        className="font-semibold text-[#131B2B] hover:text-[#2F4A63] text-left truncate block w-full"
+                      >
+                        {r.title}
+                      </button>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {r.category || "-"} • {r.items.length} item
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">{r.requester_name}</td>
+                    <td className="px-4 py-3 text-right font-bold tabular-nums">
+                      Rp {formatCurrency(r.total_amount)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
+                      >
+                        {REIMBURSEMENT_STATUS_LABELS[r.status]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <RowActions
+                        r={r}
+                        busy={busyId === r.id}
+                        onView={() => setViewing(r)}
+                        onShare={() => {
+                          setSharing(r);
+                          setCopied(false);
+                        }}
+                        onEdit={() => openEdit(r)}
+                        onDelete={() => void handleDelete(r)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* FORM MODAL */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white z-10 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-base font-bold text-[#131B2B]">
+                  {editingId ? "Edit" : "Buat"} {REIMBURSEMENT_TYPE_LABELS[fType]}
+                </h2>
+                <p className="text-[11px] text-[#5B91A3]">
+                  {fType === "REIMBURSEMENT"
+                    ? "Klaim penggantian biaya yang sudah Anda keluarkan."
+                    : "Permintaan dana sebelum pengeluaran dilakukan."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-5 sm:px-6 py-4 space-y-4">
+              {/* Type toggle */}
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F4F8FB] border border-[#A6C8E2]/60">
+                {(["REIMBURSEMENT", "PENGAJUAN"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setFType(t);
+                      if (!editingId) {
+                        setFNo(
+                          generateRequestNo(
+                            t,
+                            requests.filter((r) => r.request_type === t).length
+                          )
+                        );
+                      }
+                    }}
+                    className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      fType === t
+                        ? "bg-[#2F4A63] text-white shadow-sm"
+                        : "text-[#2F4A63] hover:bg-white"
+                    }`}
+                  >
+                    {REIMBURSEMENT_TYPE_LABELS[t]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Nomor *">
+                  <input value={fNo} onChange={(e) => setFNo(e.target.value)} className={inputCls} />
+                </Field>
+                <Field label="Tanggal *">
+                  <input
+                    type="date"
+                    value={fDate}
+                    onChange={(e) => setFDate(e.target.value)}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Nama Pemohon *">
+                  <input
+                    value={fRequester}
+                    onChange={(e) => setFRequester(e.target.value)}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Divisi / Bagian">
+                  <input
+                    value={fDivision}
+                    onChange={(e) => setFDivision(e.target.value)}
+                    placeholder="cth. Operasional"
+                    className={inputCls}
+                  />
+                </Field>
+                <div className="col-span-2">
+                  <Field label="Keperluan / Judul *">
+                    <input
+                      value={fTitle}
+                      onChange={(e) => setFTitle(e.target.value)}
+                      placeholder={
+                        fType === "REIMBURSEMENT"
+                          ? "cth. Biaya bensin & tol kunjungan klien"
+                          : "cth. Pembelian ATK kantor bulan Desember"
+                      }
+                      className={inputCls}
+                    />
+                  </Field>
+                </div>
+                <Field label="Kategori">
+                  <select
+                    value={fCategory}
+                    onChange={(e) => setFCategory(e.target.value)}
+                    className={inputCls}
+                  >
+                    {CATEGORY_OPTIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Metode Pembayaran">
+                  <select
+                    value={fPayment}
+                    onChange={(e) => setFPayment(e.target.value)}
+                    className={inputCls}
+                  >
+                    {PAYMENT_OPTIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {fPayment !== "Tunai" && (
+                  <div className="col-span-2">
+                    <Field label="Rekening / Akun Tujuan">
+                      <input
+                        value={fBank}
+                        onChange={(e) => setFBank(e.target.value)}
+                        placeholder="cth. BCA 1234567890 a.n. Budi Santoso"
+                        className={inputCls}
+                      />
+                    </Field>
+                  </div>
+                )}
+              </div>
+
+              {/* Items */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-[#131B2B]">Rincian Biaya *</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFItems((prev) => [...prev, { description: "", amount: "", notes: "" }])
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2F4A63] hover:underline cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Tambah Baris
+                  </button>
+                </div>
+                {fItems.map((it, idx) => (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 gap-2 items-start bg-[#F4F8FB] border border-[#A6C8E2]/50 rounded-xl p-2"
+                  >
+                    <input
+                      value={it.description}
+                      onChange={(e) =>
+                        setFItems((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, description: e.target.value } : x))
+                        )
+                      }
+                      placeholder="Uraian"
+                      className={`${inputCls} col-span-12 sm:col-span-5 bg-white`}
+                    />
+                    <input
+                      value={it.notes}
+                      onChange={(e) =>
+                        setFItems((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, notes: e.target.value } : x))
+                        )
+                      }
+                      placeholder="Keterangan (opsional)"
+                      className={`${inputCls} col-span-7 sm:col-span-3 bg-white`}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="decimal"
+                      value={it.amount}
+                      onChange={(e) =>
+                        setFItems((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x))
+                        )
+                      }
+                      placeholder="Nominal"
+                      className={`${inputCls} col-span-4 sm:col-span-3 bg-white text-right tabular-nums`}
+                    />
+                    <button
+                      type="button"
+                      disabled={fItems.length === 1}
+                      onClick={() => setFItems((prev) => prev.filter((_, i) => i !== idx))}
+                      className="col-span-1 h-9 flex items-center justify-center text-slate-400 hover:text-[#8E1523] disabled:opacity-30 cursor-pointer"
+                      title="Hapus baris"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#2F4A63] text-white">
+                  <span className="text-xs font-semibold">Total</span>
+                  <span className="text-sm font-bold tabular-nums">
+                    Rp {formatCurrency(formTotal)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Attachments */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#131B2B]">
+                  Lampiran Bukti / Nota ({fAttachments.length}/5)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {fAttachments.map((src, i) => (
+                    <div key={i} className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={src}
+                        alt={`Lampiran ${i + 1}`}
+                        className="w-16 h-16 object-cover rounded-lg border border-[#A6C8E2]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFAttachments((prev) => prev.filter((_, j) => j !== i))}
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#8E1523] text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {fAttachments.length < 5 && (
+                    <label className="w-16 h-16 rounded-lg border border-dashed border-[#5B91A3] bg-[#F4F8FB] text-[#2F4A63] flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:bg-[#A6C8E2]/20">
+                      <ImagePlus className="w-4 h-4" />
+                      <span className="text-[9px] font-semibold">Upload</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        multiple
+                        className="hidden"
+                        onChange={handleAttachment}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <Field label="Catatan">
+                <textarea
+                  rows={2}
+                  value={fNotes}
+                  onChange={(e) => setFNotes(e.target.value)}
+                  placeholder="Informasi tambahan untuk penyetuju (opsional)"
+                  className={`${inputCls} h-auto py-2`}
+                />
+              </Field>
+
+              <div className="space-y-1.5">
+                <SignaturePad
+                  value={fSignature}
+                  onChange={setFSignature}
+                  label="Tanda Tangan Pemohon"
+                />
+                {defaultSignature && fSignature === defaultSignature && (
+                  <p className="text-[11px] text-[#5B91A3]">
+                    Menggunakan tanda tangan default dari Profile.
+                  </p>
+                )}
+              </div>
+
+              {formError && (
+                <p className="text-xs text-[#8E1523] bg-[#8E1523]/10 px-3 py-2 rounded-lg">
+                  {formError}
+                </p>
+              )}
+            </div>
+
+            <div className="sticky bottom-0 bg-white border-t border-slate-100 px-5 sm:px-6 py-3 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={saving !== null}
+                onClick={() => void handleSave(true)}
+                className="px-4 py-2 rounded-xl border border-[#A6C8E2] text-[#2F4A63] text-sm font-semibold hover:bg-[#F4F8FB] disabled:opacity-60 cursor-pointer"
+              >
+                {saving === "draft" ? "Menyimpan..." : "Simpan Draft"}
+              </button>
+              <button
+                type="button"
+                disabled={saving !== null}
+                onClick={() => void handleSave(false)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2F4A63] text-white text-sm font-semibold hover:bg-[#131B2B] disabled:opacity-60 cursor-pointer"
+              >
+                {saving === "submit" ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+                Kirim &amp; Buat Link TTD
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DETAIL MODAL */}
+      {viewing && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white z-10 flex items-center justify-between px-5 sm:px-6 py-3 border-b border-slate-100">
+              <span
+                className={`px-2.5 py-1 rounded-full border text-[11px] font-bold ${REIMBURSEMENT_STATUS_STYLES[viewing.status]}`}
+              >
+                {REIMBURSEMENT_STATUS_LABELS[viewing.status]}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {viewing.status === "APPROVED" && (
+                  <button
+                    type="button"
+                    disabled={busyId === viewing.id}
+                    onClick={() => void handleMarkPaid(viewing)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold hover:bg-[#B7D894] cursor-pointer"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    Tandai Dibayar
+                  </button>
+                )}
+                {viewing.sign_token && (
+                  <a
+                    href={`/sign/reimbursement/${viewing.sign_token}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#A6C8E2] text-[#2F4A63] text-xs font-semibold hover:bg-[#F4F8FB]"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    Cetak
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setViewing(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-5 sm:p-6">
+              <ReimbursementDocument
+                request={viewing}
+                companyName={companyName}
+                companyLogo={companyLogo}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SHARE LINK MODAL */}
+      {sharing && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#2F4A63] text-white flex items-center justify-center shrink-0">
+                  <Share2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[#131B2B]">
+                    Kirim Link TTD ke Penyetuju
+                  </h2>
+                  <p className="text-[11px] text-[#5B91A3]">
+                    {sharing.request_no} • Rp {formatCurrency(sharing.total_amount)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSharing(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {sharing.status === "DRAFT" ? (
+              <p className="text-xs text-[#2F4A63] bg-[#F4F8FB] border border-[#A6C8E2] rounded-xl p-3">
+                Pengajuan ini masih <strong>Draft</strong>. Buka <strong>Edit</strong> lalu
+                klik <strong>Kirim &amp; Buat Link TTD</strong> agar link bisa ditandatangani.
+              </p>
+            ) : (
+              <>
+                <div className="rounded-xl border border-[#B7D894] bg-[#CFEAE0]/30 p-3 text-xs text-[#131B2B] space-y-1">
+                  <p className="font-bold">👉 Link ini untuk atasan / penyetuju</p>
+                  <p className="text-[#2F4A63]">
+                    Penyetuju cukup membuka link, meninjau rincian, lalu tanda tangan
+                    untuk <strong>Setujui</strong> atau <strong>Tolak</strong> — tanpa perlu
+                    login atau membuat akun.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={signLink(sharing)}
+                    onFocus={(e) => e.target.select()}
+                    className="flex-1 min-w-0 h-9 px-3 rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] text-[11px] font-mono text-[#2F4A63]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void copyLink(sharing)}
+                    className="h-9 inline-flex items-center gap-1 px-3 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold hover:bg-[#131B2B] shrink-0 cursor-pointer"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? "Tersalin" : "Salin"}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => shareWhatsApp(sharing)}
+                  className="w-full py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold hover:brightness-95 cursor-pointer"
+                >
+                  Kirim via WhatsApp
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-[#131B2B] text-white text-xs font-semibold shadow-lg">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const inputCls =
+  "w-full h-9 px-3 rounded-xl border border-[#A6C8E2] text-sm text-[#131B2B] focus:outline-none focus:border-[#2F4A63]";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold text-[#131B2B] mb-1">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function FilterSelect({
+  value,
+  onChange,
+  options,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+  className?: string;
+}) {
+  return (
+    <div className={`relative ${className ?? ""}`}>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full h-9 appearance-none pl-3 pr-8 rounded-xl border border-[#A6C8E2] text-xs text-[#131B2B] bg-white focus:outline-none focus:border-[#2F4A63] cursor-pointer"
+      >
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="w-3.5 h-3.5 text-[#5B91A3] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+    </div>
+  );
+}
+
+function SummaryCard({
+  label,
+  count,
+  amount,
+  className,
+  labelClass,
+}: {
+  label: string;
+  count: number;
+  amount: number;
+  className: string;
+  labelClass: string;
+}) {
+  return (
+    <div className={`bg-white border rounded-2xl p-4 ${className}`}>
+      <p className={`text-[11px] font-semibold uppercase tracking-wider ${labelClass}`}>
+        {label} ({count})
+      </p>
+      <p className="text-lg font-bold text-[#131B2B] tabular-nums mt-1 truncate">
+        Rp {formatCurrency(amount)}
+      </p>
+    </div>
+  );
+}
+
+function RowActions({
+  r,
+  busy,
+  onView,
+  onShare,
+  onEdit,
+  onDelete,
+  compact = false,
+}: {
+  r: ReimbursementRequestWithItems;
+  busy: boolean;
+  onView: () => void;
+  onShare: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  compact?: boolean;
+}) {
+  const locked = r.status === "APPROVED" || r.status === "PAID";
+  const iconCls = compact ? "w-3.5 h-3.5" : "w-4 h-4";
+  return (
+    <div className={`flex items-center ${compact ? "justify-between" : "justify-end"} gap-1`}>
+      {r.status === "PENDING_SIGN" ? (
+        <button
+          type="button"
+          onClick={onShare}
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#A6C8E2]/30 text-[#2F4A63] text-[11px] font-semibold hover:bg-[#A6C8E2]/55 cursor-pointer"
+        >
+          <Share2 className="w-3 h-3" />
+          {compact ? "TTD" : "Link TTD"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onView}
+          className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+          title="Lihat"
+        >
+          <Eye className={iconCls} />
+        </button>
+      )}
+      <div className="flex items-center gap-0.5">
+        {!locked && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+            title="Edit"
+          >
+            <Pencil className={iconCls} />
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onDelete}
+          className="p-1 rounded-lg text-slate-400 hover:text-[#8E1523] hover:bg-red-50 cursor-pointer"
+          title="Hapus"
+        >
+          {busy ? <Loader2 className={`${iconCls} animate-spin`} /> : <Trash2 className={iconCls} />}
+        </button>
+      </div>
+    </div>
+  );
+}

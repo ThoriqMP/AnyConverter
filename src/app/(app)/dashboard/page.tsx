@@ -11,6 +11,7 @@ import {
   History,
   UserCircle2,
   ShieldCheck,
+  Receipt,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser, isWorkspacePro, requireWorkspace } from "@/lib/workspace";
@@ -181,6 +182,13 @@ export default async function DashboardPage() {
       desc: isPro ? `${vaultCount} brankas` : "Fitur Pro",
       icon: Banknote,
       bg: "bg-[#5B91A3] text-white",
+    },
+    {
+      href: "/reimbursement",
+      title: "Reimbursement",
+      desc: "Pengajuan & klaim biaya",
+      icon: Receipt,
+      bg: "bg-[#131B2B] text-white",
     },
     {
       href: "/history",

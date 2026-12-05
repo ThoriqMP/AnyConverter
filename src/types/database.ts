@@ -273,3 +273,49 @@ export interface PettyCashPdfSettings {
   approved_by_label: string;
   updated_at: string;
 }
+
+export type ReimbursementType = "PENGAJUAN" | "REIMBURSEMENT";
+export type ReimbursementStatus =
+  | "DRAFT"
+  | "PENDING_SIGN"
+  | "APPROVED"
+  | "PAID"
+  | "REJECTED";
+
+export interface ReimbursementItem {
+  id: string;
+  request_id: string;
+  row_number: number;
+  description: string;
+  amount: string;
+  notes: string | null;
+}
+
+export interface ReimbursementRequest {
+  id: string;
+  workspace_id: string;
+  request_no: string;
+  request_type: ReimbursementType;
+  request_date: string;
+  requester_name: string;
+  requester_division: string | null;
+  title: string;
+  category: string | null;
+  payment_method: string | null;
+  bank_account_info: string | null;
+  total_amount: string;
+  status: ReimbursementStatus;
+  notes: string | null;
+  attachments?: string[];
+  creator_signature_data_url?: string | null;
+  approver_name: string | null;
+  approver_signature_data_url?: string | null;
+  approver_signed_at?: string | null;
+  sign_token?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReimbursementRequestWithItems extends ReimbursementRequest {
+  items: ReimbursementItem[];
+}

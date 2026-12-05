@@ -18,6 +18,7 @@ import {
   Banknote,
   Pencil,
   Plus,
+  Receipt,
   FileSpreadsheet,
   Upload,
   UserCircle2,
@@ -57,6 +58,12 @@ const NAV_ITEMS = [
     label: "Petty Cash",
     shortLabel: "Petty Cash",
     icon: Banknote,
+  },
+  {
+    href: "/reimbursement",
+    label: "Pengajuan & Reimburse",
+    shortLabel: "Reimburse",
+    icon: Receipt,
   },
   {
     href: "/history",
@@ -467,6 +474,24 @@ export function AppShell({
                 <p className="text-sm font-bold text-[#131B2B]">Petty Cash</p>
                 <p className="text-xs text-[#5B91A3]">
                   Catat mutasi kas kecil, brankas & bukti PDF TTD
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href="/reimbursement"
+              onClick={() => setShowQuickMenu(false)}
+              className="flex items-center gap-3 p-3 rounded-2xl border border-[#A6C8E2]/70 bg-[#F4F8FB] hover:bg-[#A6C8E2]/20 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-[#131B2B] text-white flex items-center justify-center shrink-0">
+                <Receipt className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#131B2B]">
+                  Pengajuan & Reimbursement
+                </p>
+                <p className="text-xs text-[#5B91A3]">
+                  Ajukan dana / klaim biaya & minta TTD via link
                 </p>
               </div>
             </Link>

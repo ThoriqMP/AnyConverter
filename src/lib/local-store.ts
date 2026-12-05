@@ -15,6 +15,9 @@ import type {
   PettyCashVaultLog,
   PettyCashVoucher,
   PettyCashVoucherWithItems,
+  ReimbursementItem,
+  ReimbursementRequest,
+  ReimbursementRequestWithItems,
   Statement,
   StatementTransaction,
   UserRole,
@@ -61,6 +64,8 @@ interface LocalDatabase {
   petty_cash_items?: PettyCashItem[];
   petty_cash_balance_logs?: PettyCashBalanceLog[];
   petty_cash_pdf_settings?: PettyCashPdfSettings;
+  reimbursement_requests?: ReimbursementRequest[];
+  reimbursement_items?: ReimbursementItem[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -1023,4 +1028,194 @@ export function localSavePettyCashPdfSettings(
   db.petty_cash_pdf_settings = updated;
   writeDb(db);
   return updated;
+}
+
+// =============================================================================
+// Pengajuan Dana & Reimbursement (Local Dev)
+// =============================================================================
+
+export interface LocalReimbursementInput {
+  id?: string | null;
+  request_no: string;
+  request_type: ReimbursementRequest["request_type"];
+  request_date: string;
+  requester_name: string;
+  requester_division: string | null;
+  title: string;
+  category: string | null;
+  payment_method: string | null;
+  bank_account_info: string | null;
+  notes: string | null;
+  status: ReimbursementRequest["status"];
+  attachments: string[];
+  creator_signature_data_url: string | null;
+  items: { description: string; amount: string; notes: string | null }[];
+}
+
+function attachReimbursementItems(
+  db: LocalDatabase,
+  req: ReimbursementRequest
+): ReimbursementRequestWithItems {
+  const items = (db.reimbursement_items ?? [])
+    .filter((it) => it.request_id === req.id)
+    .sort((a, b) => a.row_number - b.row_number);
+  return { ...req, items };
+}
+
+export function localListReimbursements(): ReimbursementRequestWithItems[] {
+  const db = readDb();
+  return (db.reimbursement_requests ?? [])
+    .filter((r) => r.workspace_id === db.workspace.id)
+    .sort((a, b) =>
+      a.request_date === b.request_date
+        ? b.created_at.localeCompare(a.created_at)
+        : b.request_date.localeCompare(a.request_date)
+    )
+    .map((r) => attachReimbursementItems(db, r));
+}
+
+export function localUpsertReimbursement(
+  input: LocalReimbursementInput
+): ReimbursementRequestWithItems {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const requests = db.reimbursement_requests ?? [];
+  const total = input.items
+    .reduce((acc, it) => acc + Number(it.amount || 0), 0)
+    .toFixed(2);
+
+  let target: ReimbursementRequest;
+  const idx = input.id ? requests.findIndex((r) => r.id === input.id) : -1;
+
+  if (idx >= 0) {
+    target = {
+      ...requests[idx],
+      request_no: input.request_no,
+      request_type: input.request_type,
+      request_date: input.request_date,
+      requester_name: input.requester_name,
+      requester_division: input.requester_division,
+      title: input.title,
+      category: input.category,
+      payment_method: input.payment_method,
+      bank_account_info: input.bank_account_info,
+      notes: input.notes,
+      status: input.status,
+      attachments: input.attachments,
+      creator_signature_data_url: input.creator_signature_data_url,
+      total_amount: total,
+      sign_token:
+        requests[idx].sign_token ?? crypto.randomBytes(20).toString("hex"),
+      updated_at: now,
+    };
+    requests[idx] = target;
+  } else {
+    target = {
+      id: crypto.randomUUID(),
+      workspace_id: db.workspace.id,
+      request_no: input.request_no,
+      request_type: input.request_type,
+      request_date: input.request_date,
+      requester_name: input.requester_name,
+      requester_division: input.requester_division,
+      title: input.title,
+      category: input.category,
+      payment_method: input.payment_method,
+      bank_account_info: input.bank_account_info,
+      total_amount: total,
+      status: input.status,
+      notes: input.notes,
+      attachments: input.attachments,
+      creator_signature_data_url: input.creator_signature_data_url,
+      approver_name: null,
+      approver_signature_data_url: null,
+      approver_signed_at: null,
+      sign_token: crypto.randomBytes(20).toString("hex"),
+      created_at: now,
+      updated_at: now,
+    };
+    requests.push(target);
+  }
+
+  db.reimbursement_requests = requests;
+  db.reimbursement_items = [
+    ...(db.reimbursement_items ?? []).filter((it) => it.request_id !== target.id),
+    ...input.items.map((it, i) => ({
+      id: crypto.randomUUID(),
+      request_id: target.id,
+      row_number: i + 1,
+      description: it.description,
+      amount: Number(it.amount || 0).toFixed(2),
+      notes: it.notes,
+    })),
+  ];
+  writeDb(db);
+  return attachReimbursementItems(db, target);
+}
+
+export function localUpdateReimbursementStatus(
+  id: string,
+  status: ReimbursementRequest["status"]
+): ReimbursementRequestWithItems | null {
+  const db = readDb();
+  const requests = db.reimbursement_requests ?? [];
+  const idx = requests.findIndex((r) => r.id === id);
+  if (idx === -1) return null;
+  requests[idx] = { ...requests[idx], status, updated_at: new Date().toISOString() };
+  db.reimbursement_requests = requests;
+  writeDb(db);
+  return attachReimbursementItems(db, requests[idx]);
+}
+
+export function localDeleteReimbursement(id: string) {
+  const db = readDb();
+  db.reimbursement_requests = (db.reimbursement_requests ?? []).filter(
+    (r) => r.id !== id
+  );
+  db.reimbursement_items = (db.reimbursement_items ?? []).filter(
+    (it) => it.request_id !== id
+  );
+  writeDb(db);
+}
+
+export function localGetReimbursementByToken(token: string): {
+  request: ReimbursementRequestWithItems;
+  companyName: string;
+  companyLogo: string | null;
+} | null {
+  const db = readDb();
+  const req = (db.reimbursement_requests ?? []).find(
+    (r) => r.sign_token === token
+  );
+  if (!req) return null;
+  const settings = db.petty_cash_pdf_settings;
+  return {
+    request: attachReimbursementItems(db, req),
+    companyName: settings?.company_name || db.workspace.name,
+    companyLogo: settings?.logo_data_url ?? db.workspace.logo_data_url ?? null,
+  };
+}
+
+export function localSignReimbursementByToken(input: {
+  token: string;
+  approverName: string;
+  signatureDataUrl: string;
+  decision: "APPROVED" | "REJECTED";
+}): ReimbursementRequestWithItems | null {
+  const db = readDb();
+  const requests = db.reimbursement_requests ?? [];
+  const idx = requests.findIndex((r) => r.sign_token === input.token);
+  if (idx === -1) return null;
+  const now = new Date().toISOString();
+  requests[idx] = {
+    ...requests[idx],
+    approver_name: input.approverName,
+    approver_signature_data_url: input.signatureDataUrl,
+    approver_signed_at: now,
+    status: input.decision,
+    updated_at: now,
+  };
+  db.reimbursement_requests = requests;
+  writeDb(db);
+  return attachReimbursementItems(db, requests[idx]);
 }
