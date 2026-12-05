@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { TopProgressBar } from "@/components/TopProgressBar";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
   "https://anyconverter-phi.vercel.app";
+
+export const viewport: Viewport = {
+  themeColor: "#131B2B",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -45,6 +50,14 @@ export const metadata: Metadata = {
     description:
       "Converter PDF ke Excel (.xlsx) cepat, rapi, dan 100% akurat dengan rumus saldo otomatis.",
   },
+  icons: {
+    apple: "/logo.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "AnyConverter",
+  },
   robots: {
     index: true,
     follow: true,
@@ -70,6 +83,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body className="min-h-screen antialiased bg-slate-50 text-slate-900">
+        <PwaRegister />
         <TopProgressBar />
         {children}
       </body>
