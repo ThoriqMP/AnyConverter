@@ -444,20 +444,20 @@ export function ReimbursementClient({
         </div>
       ) : (
         <>
-          {/* Mobile Bento Cards */}
-          <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Mobile Bento Cards - Tetap 2 Kolom */}
+          <div className="md:hidden grid grid-cols-2 gap-2">
             {filtered.map((r) => (
               <div
                 key={r.id}
-                className="bg-white border border-[#A6C8E2]/80 rounded-3xl p-3.5 flex flex-col justify-between gap-2.5 shadow-[0_2px_10px_-6px_rgba(19,27,43,0.18)]"
+                className="bg-white border border-[#A6C8E2]/80 rounded-2xl p-2.5 flex flex-col justify-between gap-2 shadow-[0_2px_10px_-6px_rgba(19,27,43,0.18)] min-w-0"
               >
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="px-2 py-0.5 rounded-lg bg-[#F4F8FB] border border-[#A6C8E2]/60 text-[10px] font-bold uppercase tracking-wider text-[#2F4A63] truncate">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#F4F8FB] border border-[#A6C8E2]/60 text-[9px] font-bold uppercase tracking-wider text-[#2F4A63] truncate">
                       {r.request_type === "PENGAJUAN" ? "Pengajuan" : "Reimburse"}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold shrink-0 ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
+                      className={`px-1.5 py-0.5 rounded-full border text-[9px] font-semibold truncate shrink-0 ${REIMBURSEMENT_STATUS_STYLES[r.status]}`}
                     >
                       {REIMBURSEMENT_STATUS_LABELS[r.status]}
                     </span>
@@ -466,29 +466,23 @@ export function ReimbursementClient({
                   <button
                     type="button"
                     onClick={() => setViewing(r)}
-                    className="text-sm font-bold text-[#131B2B] text-left line-clamp-2 leading-snug w-full pt-0.5 cursor-pointer"
+                    className="text-xs font-bold text-[#131B2B] text-left line-clamp-2 leading-snug w-full pt-0.5 cursor-pointer"
                   >
                     {r.title}
                   </button>
 
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#5B91A3]">
-                    <span className="font-mono font-semibold text-slate-600 truncate">
-                      {r.request_no}
-                    </span>
-                    <span className="shrink-0">{formatDateShort(r.request_date)}</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 truncate">
-                    Pemohon: <span className="font-medium text-[#131B2B]">{r.requester_name}</span>
+                  <p className="text-[10px] font-mono text-slate-600 truncate">
+                    {r.request_no}
+                  </p>
+                  <p className="text-[10px] text-[#5B91A3] truncate">
+                    {formatDateShort(r.request_date)} • {r.requester_name}
                   </p>
                 </div>
 
-                <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[10px] text-[#5B91A3] leading-none">Total</p>
-                    <p className="text-sm font-bold text-[#131B2B] tabular-nums truncate mt-0.5">
-                      Rp {formatCurrency(r.total_amount)}
-                    </p>
-                  </div>
+                <div className="pt-2 border-t border-slate-100 space-y-1.5 min-w-0">
+                  <p className="text-xs font-bold text-[#131B2B] tabular-nums truncate">
+                    Rp {formatCurrency(r.total_amount)}
+                  </p>
                   <RowActions
                     r={r}
                     busy={busyId === r.id}
@@ -499,6 +493,7 @@ export function ReimbursementClient({
                     }}
                     onEdit={() => openEdit(r)}
                     onDelete={() => void handleDelete(r)}
+                    compact
                   />
                 </div>
               </div>
@@ -1103,6 +1098,7 @@ function RowActions({
   onShare,
   onEdit,
   onDelete,
+  compact = false,
 }: {
   r: ReimbursementRequestWithItems;
   busy: boolean;
@@ -1110,48 +1106,61 @@ function RowActions({
   onShare: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  compact?: boolean;
 }) {
   const locked = r.status === "APPROVED" || r.status === "PAID";
+  const iconCls = compact ? "w-3 h-3" : "w-3.5 h-3.5";
+
   return (
-    <div className="flex items-center justify-end gap-1 shrink-0">
+    <div
+      className={`flex items-center ${compact ? "justify-between gap-1" : "justify-end gap-1"
+        } shrink-0`}
+    >
       {r.status === "PENDING_SIGN" ? (
         <button
           type="button"
           onClick={onShare}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#2F4A63] text-white text-[11px] font-semibold hover:bg-[#131B2B] cursor-pointer"
+          className={`inline-flex items-center gap-1 rounded-lg bg-[#2F4A63] text-white font-semibold hover:bg-[#131B2B] cursor-pointer ${compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"
+            }`}
         >
-          <Share2 className="w-3 h-3" />
-          Link TTD
+          <Share2 className="w-3 h-3 shrink-0" />
+          <span>{compact ? "TTD" : "Link TTD"}</span>
         </button>
       ) : (
         <button
           type="button"
           onClick={onView}
-          className="p-1.5 rounded-xl bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/35 cursor-pointer"
+          className="p-1.5 rounded-lg bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/35 cursor-pointer"
           title="Lihat"
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className={iconCls} />
         </button>
       )}
-      {!locked && (
+      <div className="flex items-center gap-0.5">
+        {!locked && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="p-1 rounded-lg text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
+            title="Edit"
+          >
+            <Pencil className={iconCls} />
+          </button>
+        )}
         <button
           type="button"
-          onClick={onEdit}
-          className="p-1.5 rounded-xl text-slate-500 hover:text-[#2F4A63] hover:bg-[#A6C8E2]/30 cursor-pointer"
-          title="Edit"
+          disabled={busy}
+          onClick={onDelete}
+          className="p-1 rounded-lg text-slate-400 hover:text-[#8E1523] hover:bg-red-50 cursor-pointer"
+          title="Hapus"
         >
-          <Pencil className="w-3.5 h-3.5" />
+          {busy ? (
+            <Loader2 className={`${iconCls} animate-spin`} />
+          ) : (
+            <Trash2 className={iconCls} />
+          )}
         </button>
-      )}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={onDelete}
-        className="p-1.5 rounded-xl text-slate-400 hover:text-[#8E1523] hover:bg-red-50 cursor-pointer"
-        title="Hapus"
-      >
-        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-      </button>
+      </div>
     </div>
   );
 }
