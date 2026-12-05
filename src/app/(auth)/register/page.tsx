@@ -88,7 +88,7 @@ export default function RegisterPage() {
           owner_full_name: fullName.trim(),
           owner_job_title: jobTitle.trim() || null,
         });
-        window.location.assign("/dashboard");
+        window.location.assign("/workspaces");
         return;
       }
 
@@ -118,7 +118,7 @@ export default function RegisterPage() {
           owner_full_name: fullName.trim(),
           owner_job_title: jobTitle.trim() || null,
         });
-        router.push("/dashboard");
+        router.push("/workspaces");
         router.refresh();
       } else {
         setInfoMessage(

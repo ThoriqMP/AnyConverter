@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  ArrowLeftRight,
   Banknote,
   Pencil,
   Plus,
@@ -442,6 +443,15 @@ export function AppShell({
             )}
           </div>
 
+          <Link
+            href="/workspaces"
+            title={collapsed ? "Ganti Workspace" : undefined}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-[#A6C8E2] hover:text-white hover:bg-[#2F4A63]/60 rounded-xl transition-colors"
+          >
+            <ArrowLeftRight className="w-4 h-4 shrink-0" />
+            {!collapsed && <span>Ganti Workspace</span>}
+          </Link>
+
           <button
             type="button"
             disabled={signingOut}
@@ -464,6 +474,16 @@ export function AppShell({
         className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${collapsed ? "md:pl-[72px]" : "md:pl-64"
           }`}
       >
+        {/* Mobile Floating Switch Workspace Button */}
+        <Link
+          href="/workspaces"
+          aria-label="Ganti Workspace"
+          className="md:hidden fixed top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/90 backdrop-blur-md border border-[#A6C8E2]/80 text-[#2F4A63] text-xs font-bold shadow-[0_8px_20px_-6px_rgba(19,27,43,0.22)] hover:scale-105 active:scale-95 transition-transform"
+        >
+          <ArrowLeftRight className="w-3.5 h-3.5" />
+          <span>Workspace</span>
+        </Link>
+
         {/* Mobile Floating Logo Badge */}
         <Link
           href="/dashboard"

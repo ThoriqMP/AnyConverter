@@ -27,7 +27,7 @@ export function GoogleSignInButton({
           setLoading(false);
           return;
         }
-        window.location.assign("/dashboard");
+        window.location.assign("/workspaces");
         return;
       }
 

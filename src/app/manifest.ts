@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "AnyConverter",
     description:
       "Converter rekening koran, kartu utang, petty cash, serta pengajuan & reimbursement.",
-    start_url: "/dashboard",
+    start_url: "/workspaces",
     display: "standalone",
     background_color: "#F4F8FB",
     theme_color: "#131B2B",

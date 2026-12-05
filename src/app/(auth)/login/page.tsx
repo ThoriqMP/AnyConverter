@@ -40,7 +40,7 @@ export default function LoginPage() {
           setLoading(false);
           return;
         }
-        window.location.assign("/dashboard");
+        window.location.assign("/workspaces");
         return;
       }
 
@@ -56,7 +56,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push("/workspaces");
       router.refresh();
     } catch {
       setError("Gagal terhubung ke server autentikasi.");

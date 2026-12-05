@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isLocalDevMode, LOCAL_AUTH_COOKIE } from "@/lib/dev-mode";
 
 const PROTECTED_PREFIXES = [
+  "/workspaces",
   "/dashboard",
   "/statements",
   "/rules",
@@ -35,10 +36,10 @@ export async function updateSession(request: NextRequest) {
     }
 
     if (isLoggedIn && isAuthRoute) {
-      const dashboardUrl = request.nextUrl.clone();
-      dashboardUrl.pathname = "/dashboard";
+      const workspacesUrl = request.nextUrl.clone();
+      workspacesUrl.pathname = "/workspaces";
       dashboardUrl.search = "";
-      return NextResponse.redirect(dashboardUrl);
+      return NextResponse.redirect(workspacesUrl);
     }
 
     return NextResponse.next({ request });
@@ -97,10 +98,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthRoute) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
+    const workspacesUrl = request.nextUrl.clone();
+    workspacesUrl.pathname = "/workspaces";
     dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    return NextResponse.redirect(workspacesUrl);
   }
 
   return supabaseResponse;

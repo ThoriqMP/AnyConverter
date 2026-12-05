@@ -7,8 +7,8 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const nextParam = searchParams.get("next") ?? "/dashboard";
-  const safeNext = nextParam.startsWith("/") ? nextParam : "/dashboard";
+  const nextParam = searchParams.get("next") ?? "/workspaces";
+  const safeNext = nextParam.startsWith("/") ? nextParam : "/workspaces";
 
   const supabase = await createClient();
 

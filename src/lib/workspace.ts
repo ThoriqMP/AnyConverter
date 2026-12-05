@@ -127,3 +127,17 @@ export function isAdminUser(
   }
   return false;
 }
+
+export async function requireSelectedWorkspace(): Promise<{
+  user: { id: string; email: string | undefined };
+  workspaces: Workspace[];
+  selectedWorkspace: Workspace | null;
+}> {
+  const cookieStore = await cookies();
+  const activeWsId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value;
+  const { user, workspaces } = await listUserWorkspaces();
+  const matched = activeWsId
+    ? workspaces.find((w) => w.id === activeWsId) ?? null
+    : null;
+  return { user, workspaces, selectedWorkspace: matched };
+}
