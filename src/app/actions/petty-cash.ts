@@ -11,6 +11,7 @@ import {
   localCreatePettyCashVault,
   localDeletePettyCashVoucher,
   localSavePettyCashPdfSettings,
+  localUpdatePettyCashVault,
   localUpdatePettyCashVaultBalance,
   localUpsertPettyCashVoucher,
 } from "@/lib/local-store";
@@ -141,6 +142,67 @@ export async function createPettyCashVaultAction(input: {
     return { vault: data as PettyCashVault };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Gagal membuat brankas." };
+  }
+}
+
+const updateVaultInfoSchema = z.object({
+  vault_id: z.string().uuid("Brankas tidak valid."),
+  name: z.string().trim().min(1, "Nama brankas wajib diisi.").max(80),
+  description: z.string().trim().max(240).optional(),
+});
+
+export async function updatePettyCashVaultAction(input: {
+  vault_id: string;
+  name: string;
+  description?: string;
+}): Promise<{ vault?: PettyCashVault; error?: string }> {
+  try {
+    const { workspace } = await requireProWorkspace();
+    const parsed = updateVaultInfoSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        error: parsed.error.issues[0]?.message || "Input brankas tidak valid.",
+      };
+    }
+
+    if (isLocalDevMode()) {
+      const updated = localUpdatePettyCashVault({
+        vault_id: parsed.data.vault_id,
+        name: parsed.data.name,
+        description:
+          parsed.data.description !== undefined
+            ? parsed.data.description || null
+            : undefined,
+      });
+      if (!updated) return { error: "Brankas tidak ditemukan." };
+      revalidatePath("/petty-cash");
+      return { vault: updated };
+    }
+
+    const supabase = await createClient();
+    const updatePayload: Record<string, unknown> = {
+      name: parsed.data.name,
+      updated_at: new Date().toISOString(),
+    };
+    if (parsed.data.description !== undefined) {
+      updatePayload.description = parsed.data.description || null;
+    }
+
+    const { data, error } = await supabase
+      .from("petty_cash_vaults")
+      .update(updatePayload)
+      .eq("id", parsed.data.vault_id)
+      .eq("workspace_id", workspace.id)
+      .select("*")
+      .single();
+
+    if (error) return { error: error.message };
+    revalidatePath("/petty-cash");
+    return { vault: data as PettyCashVault };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Gagal memperbarui brankas.",
+    };
   }
 }
 

@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
     if (isLoggedIn && isAuthRoute) {
       const workspacesUrl = request.nextUrl.clone();
       workspacesUrl.pathname = "/workspaces";
-      dashboardUrl.search = "";
+      workspacesUrl.search = "";
       return NextResponse.redirect(workspacesUrl);
     }
 
@@ -100,7 +100,7 @@ export async function updateSession(request: NextRequest) {
   if (user && isAuthRoute) {
     const workspacesUrl = request.nextUrl.clone();
     workspacesUrl.pathname = "/workspaces";
-    dashboardUrl.search = "";
+    workspacesUrl.search = "";
     return NextResponse.redirect(workspacesUrl);
   }
 

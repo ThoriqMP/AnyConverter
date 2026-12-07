@@ -815,6 +815,27 @@ export function localCreatePettyCashVault(input: {
   return vault;
 }
 
+export function localUpdatePettyCashVault(input: {
+  vault_id: string;
+  name: string;
+  description?: string | null;
+}): PettyCashVault | null {
+  const db = readDb();
+  const vaults = db.petty_cash_vaults ?? [];
+  const idx = vaults.findIndex((v) => v.id === input.vault_id);
+  if (idx === -1) return null;
+  vaults[idx] = {
+    ...vaults[idx],
+    name: input.name,
+    description:
+      input.description !== undefined ? input.description : vaults[idx].description,
+    updated_at: new Date().toISOString(),
+  };
+  db.petty_cash_vaults = vaults;
+  writeDb(db);
+  return vaults[idx];
+}
+
 export function localListPettyCashVaultLogs(
   vaultId: string
 ): PettyCashVaultLog[] {

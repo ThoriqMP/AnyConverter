@@ -226,13 +226,26 @@ export async function generatePettyCashVoucherPdf(params: {
     startY: height - margin,
   });
 
-  // Title
-  const title = "BUKTI PETTY CASH";
-  const titleWidth = fontBold.widthOfTextAtSize(title, 13);
+  // Title: RINCIAN PENGELUARAN / PENERIMAAN + Nama Brankas
+  const vaultLabel = vault.name.trim().toUpperCase();
+  const baseTitle =
+    voucher.direction === "IN" ? "RINCIAN PENERIMAAN" : "RINCIAN PENGELUARAN";
+  const title = safeText(
+    vaultLabel ? `${baseTitle} ${vaultLabel}` : baseTitle,
+    72
+  );
+  let titleSize = 13;
+  while (
+    titleSize > 9 &&
+    fontBold.widthOfTextAtSize(title, titleSize) > contentWidth
+  ) {
+    titleSize -= 0.5;
+  }
+  const titleWidth = fontBold.widthOfTextAtSize(title, titleSize);
   page.drawText(title, {
     x: (width - titleWidth) / 2,
     y,
-    size: 13,
+    size: titleSize,
     font: fontBold,
     color: pal.primary,
   });

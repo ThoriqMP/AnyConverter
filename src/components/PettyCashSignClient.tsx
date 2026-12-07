@@ -85,7 +85,11 @@ export function PettyCashSignClient({
                 {companyName}
               </p>
               <p className="text-xs text-[#5B91A3]">
-                Persetujuan & Tanda Tangan Digital — Rincian Kas <Kecil></Kecil>
+                Persetujuan &amp; Tanda Tangan Digital —{" "}
+                {voucher.direction === "IN"
+                  ? "Rincian Penerimaan"
+                  : "Rincian Pengeluaran"}{" "}
+                {vault.name}
               </p>
             </div>
           </div>

@@ -31,6 +31,7 @@ import {
   ensurePettyCashSignTokenAction,
   saveCreatorSignatureAction,
   savePettyCashPdfSettingsAction,
+  updatePettyCashVaultAction,
   updatePettyCashVaultBalanceAction,
   upsertPettyCashVoucherAction,
 } from "@/app/actions/petty-cash";
@@ -160,12 +161,14 @@ export function PettyCashClient({
   const [editBalanceSaving, setEditBalanceSaving] = useState(false);
   const [editBalanceError, setEditBalanceError] = useState<string | null>(null);
 
-  // Vault Form
+  // Vault Form (Create & Edit)
+  const [editingVaultId, setEditingVaultId] = useState<string | null>(null);
   const [vaultName, setVaultName] = useState("Brankas OPS");
   const [vaultDesc, setVaultDesc] = useState("");
   const [vaultOpening, setVaultOpening] = useState("0");
   const [vaultSaving, setVaultSaving] = useState(false);
   const [vaultError, setVaultError] = useState<string | null>(null);
+  const [draftVaultName, setDraftVaultName] = useState("");
 
   // Voucher Form (Create & Edit)
   const [editingVoucherId, setEditingVoucherId] = useState<string | null>(null);
@@ -332,11 +335,47 @@ export function PettyCashClient({
     setShowVoucherModal(true);
   }
 
+  function openCreateVaultModal() {
+    setEditingVaultId(null);
+    setVaultName("Brankas OPS");
+    setVaultDesc("");
+    setVaultOpening("0");
+    setVaultError(null);
+    setShowVaultModal(true);
+  }
+
+  function openEditVaultModal(v: PettyCashVault) {
+    setEditingVaultId(v.id);
+    setVaultName(v.name);
+    setVaultDesc(v.description ?? "");
+    setVaultError(null);
+    setShowVaultModal(true);
+  }
+
   async function handleCreateVault(e: React.FormEvent) {
     e.preventDefault();
     if (!vaultName.trim() || vaultSaving) return;
     setVaultSaving(true);
     setVaultError(null);
+
+    if (editingVaultId) {
+      const res = await updatePettyCashVaultAction({
+        vault_id: editingVaultId,
+        name: vaultName,
+        description: vaultDesc,
+      });
+      setVaultSaving(false);
+      if (res.error || !res.vault) {
+        setVaultError(res.error || "Gagal memperbarui brankas.");
+        return;
+      }
+      setVaults((prev) =>
+        prev.map((v) => (v.id === res.vault!.id ? res.vault! : v))
+      );
+      setShowVaultModal(false);
+      return;
+    }
+
     const res = await createPettyCashVaultAction({
       name: vaultName,
       description: vaultDesc,
@@ -573,6 +612,26 @@ export function PettyCashClient({
       created_by_label: draftSettings.created_by_label,
       approved_by_label: draftSettings.approved_by_label,
     });
+
+    if (
+      activeVault &&
+      draftVaultName.trim() &&
+      draftVaultName.trim() !== activeVault.name
+    ) {
+      const vRes = await updatePettyCashVaultAction({
+        vault_id: activeVault.id,
+        name: draftVaultName.trim(),
+      });
+      if (vRes.error || !vRes.vault) {
+        setSettingsSaving(false);
+        setSettingsError(vRes.error || "Gagal memperbarui nama brankas.");
+        return;
+      }
+      setVaults((prev) =>
+        prev.map((v) => (v.id === vRes.vault!.id ? vRes.vault! : v))
+      );
+    }
+
     setSettingsSaving(false);
     if (res.error || !res.settings) {
       setSettingsError(res.error || "Gagal menyimpan pengaturan PDF.");
@@ -615,6 +674,7 @@ export function PettyCashClient({
             type="button"
             onClick={() => {
               setDraftSettings(settings);
+              setDraftVaultName(activeVault?.name ?? "");
               setSettingsSavedMsg(null);
               setSettingsError(null);
               setShowPdfSettingsModal(true);
@@ -637,7 +697,7 @@ export function PettyCashClient({
 
           <button
             type="button"
-            onClick={() => setShowVaultModal(true)}
+            onClick={openCreateVaultModal}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#A6C8E2] bg-[#A6C8E2]/25 text-[#2F4A63] hover:bg-[#A6C8E2]/45 text-xs font-semibold cursor-pointer"
           >
             <Vault className="w-4 h-4 shrink-0" />
@@ -672,7 +732,7 @@ export function PettyCashClient({
           </p>
           <button
             type="button"
-            onClick={() => setShowVaultModal(true)}
+            onClick={openCreateVaultModal}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold hover:bg-[#131B2B] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -691,8 +751,8 @@ export function PettyCashClient({
                   type="button"
                   onClick={() => setSelectedVaultId(v.id)}
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${active
-                      ? "bg-[#2F4A63] text-white border-[#2F4A63]"
-                      : "bg-white text-[#2F4A63] border-[#A6C8E2] hover:bg-[#A6C8E2]/20"
+                    ? "bg-[#2F4A63] text-white border-[#2F4A63]"
+                    : "bg-white text-[#2F4A63] border-[#A6C8E2] hover:bg-[#A6C8E2]/20"
                     }`}
                 >
                   <Vault className="w-3.5 h-3.5" />
@@ -700,6 +760,17 @@ export function PettyCashClient({
                 </button>
               );
             })}
+            {activeVault && (
+              <button
+                type="button"
+                onClick={() => openEditVaultModal(activeVault)}
+                title="Ubah Nama & Keterangan Brankas Aktif"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/30 transition-colors cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit Nama Brankas</span>
+              </button>
+            )}
           </div>
 
           {/* KPI Cards */}
@@ -794,8 +865,8 @@ export function PettyCashClient({
                 type="button"
                 onClick={() => setShowMobileFilters((prev) => !prev)}
                 className={`md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${showMobileFilters || activeFilterCount > 0
-                    ? "border-[#2F4A63] bg-[#2F4A63] text-white"
-                    : "border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63]"
+                  ? "border-[#2F4A63] bg-[#2F4A63] text-white"
+                  : "border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63]"
                   }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -803,8 +874,8 @@ export function PettyCashClient({
                 {activeFilterCount > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${showMobileFilters || activeFilterCount > 0
-                        ? "bg-white text-[#2F4A63]"
-                        : "bg-[#2F4A63] text-white"
+                      ? "bg-white text-[#2F4A63]"
+                      : "bg-[#2F4A63] text-white"
                       }`}
                   >
                     {activeFilterCount}
@@ -954,8 +1025,8 @@ export function PettyCashClient({
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.direction === "IN"
-                          ? "bg-[#CFEAE0] text-[#131B2B]"
-                          : "bg-[#8E1523]/10 text-[#8E1523]"
+                        ? "bg-[#CFEAE0] text-[#131B2B]"
+                        : "bg-[#8E1523]/10 text-[#8E1523]"
                         }`}
                     >
                       {r.direction === "IN" ? "Masuk" : "Keluar"}
@@ -1009,8 +1080,8 @@ export function PettyCashClient({
                         setQuickCreatorSig(r.creator_signature_data_url ?? null);
                       }}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${r.creator_signature_data_url
-                          ? "bg-[#CFEAE0] text-[#131B2B]"
-                          : "bg-slate-100 text-[#2F4A63]"
+                        ? "bg-[#CFEAE0] text-[#131B2B]"
+                        : "bg-slate-100 text-[#2F4A63]"
                         }`}
                     >
                       <PenLine className="w-3.5 h-3.5" />
@@ -1163,8 +1234,8 @@ export function PettyCashClient({
                                 );
                               }}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${r.creator_signature_data_url
-                                  ? "bg-[#CFEAE0]/70 text-[#131B2B] hover:bg-[#CFEAE0]"
-                                  : "bg-slate-100 text-[#2F4A63] hover:bg-slate-200"
+                                ? "bg-[#CFEAE0]/70 text-[#131B2B] hover:bg-[#CFEAE0]"
+                                : "bg-slate-100 text-[#2F4A63] hover:bg-slate-200"
                                 }`}
                               title="Tanda tangan langsung sebagai Pembuat dokumen"
                             >
@@ -1224,13 +1295,13 @@ export function PettyCashClient({
         </>
       )}
 
-      {/* MODAL: BUAT BRANKAS */}
+      {/* MODAL: BUAT / EDIT BRANKAS */}
       {showVaultModal && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 p-0 sm:p-4">
           <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-md p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-[#131B2B]">
-                Buat Brankas Petty Cash
+                {editingVaultId ? "Edit Brankas Petty Cash" : "Buat Brankas Petty Cash"}
               </h2>
               <button
                 type="button"
@@ -1249,23 +1320,31 @@ export function PettyCashClient({
                   required
                   value={vaultName}
                   onChange={(e) => setVaultName(e.target.value)}
-                  placeholder="cth. Brankas OPS"
+                  placeholder="cth. Kas Kecil / Brankas OPS Bu Ghina"
                   className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm"
                 />
+                <p className="text-[11px] text-[#5B91A3] mt-1">
+                  Judul cetak PDF:{" "}
+                  <strong className="text-[#131B2B]">
+                    RINCIAN PENGELUARAN {(vaultName.trim() || "...").toUpperCase()}
+                  </strong>
+                </p>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#131B2B] mb-1">
-                  Saldo Awal (Rp) *
-                </label>
-                <input
-                  required
-                  type="text"
-                  inputMode="numeric"
-                  value={formatDots(vaultOpening.replace(".", ","))}
-                  onChange={(e) => setVaultOpening(parseDots(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm tabular-nums"
-                />
-              </div>
+              {!editingVaultId && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#131B2B] mb-1">
+                    Saldo Awal (Rp) *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    value={formatDots(vaultOpening.replace(".", ","))}
+                    onChange={(e) => setVaultOpening(parseDots(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] text-sm tabular-nums"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-[#131B2B] mb-1">
                   Keterangan (Opsional)
@@ -1660,6 +1739,28 @@ export function PettyCashClient({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Left: Settings Form */}
               <form onSubmit={handleSavePdfSettings} className="space-y-3 text-xs">
+                {activeVault && (
+                  <div className="p-3 rounded-xl bg-[#F4F8FB] border border-[#A6C8E2]/80 space-y-1">
+                    <label className="block font-semibold text-[#131B2B]">
+                      Nama Brankas Aktif (Muncul di Judul PDF) *
+                    </label>
+                    <input
+                      required
+                      value={draftVaultName}
+                      onChange={(e) => setDraftVaultName(e.target.value)}
+                      placeholder="cth. Kas Kecil / Brankas OPS"
+                      className="w-full px-3 py-2 rounded-xl border border-[#A6C8E2] bg-white text-sm"
+                    />
+                    <p className="text-[11px] text-[#5B91A3]">
+                      Header PDF:{" "}
+                      <strong className="text-[#131B2B]">
+                        RINCIAN PENGELUARAN{" "}
+                        {(draftVaultName.trim() || activeVault.name).toUpperCase()}
+                      </strong>
+                    </p>
+                  </div>
+                )}
+
                 <div>
                   <label className="block font-semibold text-[#131B2B] mb-1">
                     Nama Perusahaan *
@@ -1969,15 +2070,15 @@ export function PettyCashClient({
 
                 <div
                   className={`bg-white rounded-lg shadow-sm border p-5 text-[11px] space-y-3 ${draftSettings.style_preset === "ACCENT_BLUE"
-                      ? "border-[#A6C8E2]"
-                      : "border-slate-400"
+                    ? "border-[#A6C8E2]"
+                    : "border-slate-400"
                     }`}
                 >
                   {/* Kop */}
                   <div
                     className={`flex items-center gap-3 pb-2.5 border-b-2 ${draftSettings.style_preset === "ACCENT_BLUE"
-                        ? "border-[#2F4A63]"
-                        : "border-slate-800"
+                      ? "border-[#2F4A63]"
+                      : "border-slate-800"
                       }`}
                   >
                     {draftSettings.show_logo && draftSettings.logo_data_url && (
@@ -2008,7 +2109,12 @@ export function PettyCashClient({
                   </div>
 
                   <p className="text-center font-bold text-xs tracking-wide">
-                    RINCIAN PENGELUARAN KAS KECIL
+                    RINCIAN PENGELUARAN{" "}
+                    {(
+                      draftVaultName.trim() ||
+                      activeVault?.name ||
+                      "KAS KECIL"
+                    ).toUpperCase()}
                   </p>
 
                   <div className="grid grid-cols-2 gap-1 text-[10px]">

@@ -48,9 +48,15 @@ CREATE TABLE IF NOT EXISTS public.reimbursement_items (
 CREATE INDEX IF NOT EXISTS idx_reimbursement_items_req_id
   ON public.reimbursement_items (request_id, row_number);
 
--- Enable RLS
+-- Enable RLS & Grants
 ALTER TABLE public.reimbursement_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reimbursement_items ENABLE ROW LEVEL SECURITY;
+
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.reimbursement_requests TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.reimbursement_items TO authenticated;
+GRANT ALL ON TABLE public.reimbursement_requests TO service_role;
+GRANT ALL ON TABLE public.reimbursement_items TO service_role;
 
 DROP POLICY IF EXISTS "Users can manage own reimbursement requests" ON public.reimbursement_requests;
 CREATE POLICY "Users can manage own reimbursement requests"
