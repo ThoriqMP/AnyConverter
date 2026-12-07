@@ -21,6 +21,7 @@ import type {
 } from "@/types/database";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
@@ -142,12 +143,15 @@ export async function GET(request: Request) {
         voucher: target,
         settings,
       });
+      const safeVault = vault.name.replace(/[^a-zA-Z0-9_-]+/g, "_");
       const safeNo = target.voucher_no.replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const kind = target.direction === "IN" ? "Penerimaan" : "Pengeluaran";
       return new NextResponse(new Uint8Array(pdfBuf), {
         status: 200,
         headers: {
           "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="Bukti_Petty_Cash_${safeNo}.pdf"`,
+          "Content-Disposition": `attachment; filename="Rincian_${kind}_${safeVault}_${safeNo}.pdf"`,
+          "Cache-Control": "no-store, max-age=0",
         },
       });
     }
@@ -189,6 +193,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="Rekap_Petty_Cash_${safeVault}.pdf"`,
+        "Cache-Control": "no-store, max-age=0",
       },
     });
   } catch (err) {
