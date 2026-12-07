@@ -274,11 +274,11 @@ export function PettyCashClient({
   const displayedSummary = hasAnyFilter
     ? filteredSummary
     : {
-        openingBalance: ledger.openingBalance,
-        totalIn: ledger.totalIn,
-        totalOut: ledger.totalOut,
-        closingBalance: ledger.closingBalance,
-      };
+      openingBalance: ledger.openingBalance,
+      totalIn: ledger.totalIn,
+      totalOut: ledger.totalOut,
+      closingBalance: ledger.closingBalance,
+    };
 
   const voucherFormTotal = useMemo(
     () =>
@@ -321,9 +321,9 @@ export function PettyCashClient({
     setVcItems(
       v.items.length > 0
         ? v.items.map((it) => ({
-            description: it.description,
-            amount: String(Number(it.amount)),
-          }))
+          description: it.description,
+          amount: String(Number(it.amount)),
+        }))
         : [{ description: v.general_description, amount: String(Number(v.total_amount)) }]
     );
     setVcAttachments(v.attachments ?? []);
@@ -503,10 +503,10 @@ export function PettyCashClient({
         [activeVault.id]: (prev[activeVault.id] ?? []).map((x) =>
           x.id === signingCreatorVoucher.id
             ? {
-                ...x,
-                created_by_name: quickCreatorName.trim() || x.created_by_name,
-                creator_signature_data_url: quickCreatorSig,
-              }
+              ...x,
+              created_by_name: quickCreatorName.trim() || x.created_by_name,
+              creator_signature_data_url: quickCreatorSig,
+            }
             : x
         ),
       }));
@@ -690,11 +690,10 @@ export function PettyCashClient({
                   key={v.id}
                   type="button"
                   onClick={() => setSelectedVaultId(v.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                    active
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${active
                       ? "bg-[#2F4A63] text-white border-[#2F4A63]"
                       : "bg-white text-[#2F4A63] border-[#A6C8E2] hover:bg-[#A6C8E2]/20"
-                  }`}
+                    }`}
                 >
                   <Vault className="w-3.5 h-3.5" />
                   <span>{v.name}</span>
@@ -794,21 +793,19 @@ export function PettyCashClient({
               <button
                 type="button"
                 onClick={() => setShowMobileFilters((prev) => !prev)}
-                className={`md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${
-                  showMobileFilters || activeFilterCount > 0
+                className={`md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold shrink-0 transition-colors cursor-pointer ${showMobileFilters || activeFilterCount > 0
                     ? "border-[#2F4A63] bg-[#2F4A63] text-white"
                     : "border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63]"
-                }`}
+                  }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Filter</span>
                 {activeFilterCount > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-                      showMobileFilters || activeFilterCount > 0
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${showMobileFilters || activeFilterCount > 0
                         ? "bg-white text-[#2F4A63]"
                         : "bg-[#2F4A63] text-white"
-                    }`}
+                      }`}
                   >
                     {activeFilterCount}
                   </span>
@@ -838,9 +835,8 @@ export function PettyCashClient({
 
             {/* Row 2: Dropdown Filters (+ Mobile Date Range & Reset) */}
             <div
-              className={`${
-                showMobileFilters ? "grid" : "hidden"
-              } md:grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3 pt-1 md:pt-0`}
+              className={`${showMobileFilters ? "grid" : "hidden"
+                } md:grid grid-cols-2 md:grid-cols-12 gap-2 md:gap-3 pt-1 md:pt-0`}
             >
               <div className="relative col-span-1 md:col-span-3">
                 <Filter className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -878,9 +874,8 @@ export function PettyCashClient({
               </div>
 
               <div
-                className={`relative col-span-2 ${
-                  hasAnyFilter ? "md:col-span-4" : "md:col-span-6"
-                }`}
+                className={`relative col-span-2 ${hasAnyFilter ? "md:col-span-4" : "md:col-span-6"
+                  }`}
               >
                 <select
                   value={filterClass}
@@ -958,11 +953,10 @@ export function PettyCashClient({
                       </p>
                     </div>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        r.direction === "IN"
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.direction === "IN"
                           ? "bg-[#CFEAE0] text-[#131B2B]"
                           : "bg-[#8E1523]/10 text-[#8E1523]"
-                      }`}
+                        }`}
                     >
                       {r.direction === "IN" ? "Masuk" : "Keluar"}
                     </span>
@@ -978,9 +972,8 @@ export function PettyCashClient({
                         Nominal ({r.items.length} item)
                       </span>
                       <span
-                        className={`font-bold tabular-nums ${
-                          r.direction === "IN" ? "text-[#2F4A63]" : "text-[#8E1523]"
-                        }`}
+                        className={`font-bold tabular-nums ${r.direction === "IN" ? "text-[#2F4A63]" : "text-[#8E1523]"
+                          }`}
                       >
                         Rp {formatCurrency(r.total_amount)}
                       </span>
@@ -1015,11 +1008,10 @@ export function PettyCashClient({
                         setQuickCreatorName(r.created_by_name ?? "");
                         setQuickCreatorSig(r.creator_signature_data_url ?? null);
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                        r.creator_signature_data_url
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${r.creator_signature_data_url
                           ? "bg-[#CFEAE0] text-[#131B2B]"
                           : "bg-slate-100 text-[#2F4A63]"
-                      }`}
+                        }`}
                     >
                       <PenLine className="w-3.5 h-3.5" />
                       {r.creator_signature_data_url ? "TTD Pembuat ✓" : "TTD Pembuat"}
@@ -1097,9 +1089,8 @@ export function PettyCashClient({
                     filteredRows.map((r) => (
                       <tr
                         key={r.id}
-                        className={`hover:bg-[#F4F8FB]/70 ${
-                          r.status === "DRAFT" ? "bg-amber-50/40" : ""
-                        }`}
+                        className={`hover:bg-[#F4F8FB]/70 ${r.status === "DRAFT" ? "bg-amber-50/40" : ""
+                          }`}
                       >
                         <td className="px-3 py-3 text-center tabular-nums text-slate-500">
                           {r.status === "DRAFT" ? "-" : r.row_index}
@@ -1171,11 +1162,10 @@ export function PettyCashClient({
                                   r.creator_signature_data_url ?? null
                                 );
                               }}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                                r.creator_signature_data_url
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${r.creator_signature_data_url
                                   ? "bg-[#CFEAE0]/70 text-[#131B2B] hover:bg-[#CFEAE0]"
                                   : "bg-slate-100 text-[#2F4A63] hover:bg-slate-200"
-                              }`}
+                                }`}
                               title="Tanda tangan langsung sebagai Pembuat dokumen"
                             >
                               <PenLine className="w-3.5 h-3.5" />
@@ -1978,19 +1968,17 @@ export function PettyCashClient({
                 </div>
 
                 <div
-                  className={`bg-white rounded-lg shadow-sm border p-5 text-[11px] space-y-3 ${
-                    draftSettings.style_preset === "ACCENT_BLUE"
+                  className={`bg-white rounded-lg shadow-sm border p-5 text-[11px] space-y-3 ${draftSettings.style_preset === "ACCENT_BLUE"
                       ? "border-[#A6C8E2]"
                       : "border-slate-400"
-                  }`}
+                    }`}
                 >
                   {/* Kop */}
                   <div
-                    className={`flex items-center gap-3 pb-2.5 border-b-2 ${
-                      draftSettings.style_preset === "ACCENT_BLUE"
+                    className={`flex items-center gap-3 pb-2.5 border-b-2 ${draftSettings.style_preset === "ACCENT_BLUE"
                         ? "border-[#2F4A63]"
                         : "border-slate-800"
-                    }`}
+                      }`}
                   >
                     {draftSettings.show_logo && draftSettings.logo_data_url && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -2020,7 +2008,7 @@ export function PettyCashClient({
                   </div>
 
                   <p className="text-center font-bold text-xs tracking-wide">
-                    BUKTI PETTY CASH
+                    RINCIAN PENGELUARAN KAS KECIL
                   </p>
 
                   <div className="grid grid-cols-2 gap-1 text-[10px]">

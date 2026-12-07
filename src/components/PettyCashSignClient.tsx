@@ -85,7 +85,7 @@ export function PettyCashSignClient({
                 {companyName}
               </p>
               <p className="text-xs text-[#5B91A3]">
-                Persetujuan & Tanda Tangan Digital — Bukti Petty Cash
+                Persetujuan & Tanda Tangan Digital — Rincian Kas <Kecil></Kecil>
               </p>
             </div>
           </div>
