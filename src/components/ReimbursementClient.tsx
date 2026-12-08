@@ -161,7 +161,7 @@ export function ReimbursementClient({
     setCfCategory(existing?.category ?? r.category ?? "Operasional");
     setCfDesc(
       existing?.description ??
-      `[${REIMBURSEMENT_TYPE_LABELS[r.request_type]}] ${r.request_no} — ${r.title}`
+        `[${REIMBURSEMENT_TYPE_LABELS[r.request_type]}] ${r.request_no} — ${r.title}`
     );
     setCfReason("");
     setCfError(null);
@@ -719,8 +719,8 @@ export function ReimbursementClient({
                       }
                     }}
                     className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${fType === t
-                      ? "bg-[#2F4A63] text-white shadow-sm"
-                      : "text-[#2F4A63] hover:bg-white"
+                        ? "bg-[#2F4A63] text-white shadow-sm"
+                        : "text-[#2F4A63] hover:bg-white"
                       }`}
                   >
                     {REIMBURSEMENT_TYPE_LABELS[t]}
@@ -1459,10 +1459,11 @@ function RowActions({
           <button
             type="button"
             onClick={onRecordCashflow}
-            className={`inline-flex items-center gap-1 rounded-lg font-semibold cursor-pointer ${isRecordedInCashflow
+            className={`inline-flex items-center gap-1 rounded-lg font-semibold cursor-pointer ${
+              isRecordedInCashflow
                 ? "bg-[#CFEAE0] text-[#131B2B] hover:bg-[#B7D894]"
                 : "bg-[#2F4A63] text-white hover:bg-[#131B2B]"
-              } ${compact ? "px-1.5 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"}`}
+            } ${compact ? "px-1.5 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"}`}
             title={
               isRecordedInCashflow
                 ? "Sudah dicatat di Cash Flow (klik untuk ubah nilai)"
