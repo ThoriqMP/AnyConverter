@@ -1020,14 +1020,34 @@ export function CashFlowClient({
                           ? `Rp ${formatCurrency(t.amount)}`
                           : "-"}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTxId(t.id);
+                            setTxAccountId(t.account_id);
+                            setTxDate(t.tx_date);
+                            setTxDirection(t.direction);
+                            setTxAmount(t.amount.replace(/\.00$/, ""));
+                            setTxCategory(t.category);
+                            setTxProject(t.project_tag ?? "");
+                            setTxDivision(t.division_tag ?? "");
+                            setTxDesc(t.description);
+                            setErrMsg(null);
+                            setShowTxModal(true);
+                          }}
+                          className="p-1 text-slate-500 hover:text-[#2F4A63] cursor-pointer"
+                          title="Edit"
+                        >
+                          <Pencil className="w-4 h-4 inline" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => void handleDeleteTx(t.id)}
                           className="p-1 text-slate-400 hover:text-[#8E1523] cursor-pointer"
                           title="Hapus"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4 inline" />
                         </button>
                       </td>
                     </tr>
@@ -1491,7 +1511,7 @@ export function CashFlowClient({
       {/* MODAL: TRANSACTION */}
       {showTxModal && (
         <Modal
-          title="Catat Cash In / Cash Out"
+          title={editingTxId ? "Edit Cash In / Cash Out" : "Catat Cash In / Cash Out"}
           onClose={() => setShowTxModal(false)}
         >
           <form onSubmit={handleSaveTx} className="space-y-3 text-xs">
