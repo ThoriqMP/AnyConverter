@@ -105,5 +105,11 @@ export function formatCurrencyInput(raw: string): string {
  * Parses Indonesian thousand-dot input display back into a dot-decimal numeric string.
  */
 export function parseCurrencyInput(input: string): string {
-  return input.replace(/[^\d,]/g, "").replace(",", ".");
+  const cleaned = input.replace(/[^\d,]/g, "");
+  const [intPart = "", decPart] = cleaned.split(",");
+  const normalizedInt =
+    intPart.length > 1 ? intPart.replace(/^0+(?=\d)/, "") : intPart;
+  return decPart !== undefined
+    ? `${normalizedInt || "0"}.${decPart}`
+    : normalizedInt;
 }

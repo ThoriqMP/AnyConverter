@@ -710,8 +710,8 @@ export function CashFlowClient({
                           setEditingAccId(s.account.id);
                           setAccName(s.account.name);
                           setAccType(s.account.account_type);
-                          setAccOpening(s.account.opening_balance);
-                          setAccMaxTx(s.account.max_tx_limit ?? "");
+                          setAccOpening(s.account.opening_balance.replace(/\.00$/, ""));
+                          setAccMaxTx((s.account.max_tx_limit ?? "").replace(/\.00$/, ""));
                           setAccNotes(s.account.notes ?? "");
                           setErrMsg(null);
                           setShowAccModal(true);
@@ -1131,7 +1131,7 @@ export function CashFlowClient({
                               setPayingInv(inv);
                               setPayAccountId(accounts[0].id);
                               setPayDate(todayIso);
-                              setPayAmount(inv.outstanding_balance);
+                              setPayAmount(inv.outstanding_balance.replace(/\.00$/, ""));
                               setPayNotes("");
                               setErrMsg(null);
                             }}
