@@ -22,6 +22,7 @@ import type {
   CashflowInvoicePayment,
   CashflowPeriodLock,
   CashflowRecurringRule,
+  CashflowReportLink,
   PettyCashVoucherWithItems,
   ReimbursementItem,
   ReimbursementRequest,
@@ -82,6 +83,7 @@ interface LocalDatabase {
   cashflow_recurring_rules?: CashflowRecurringRule[];
   cashflow_period_locks?: CashflowPeriodLock[];
   cashflow_audit_logs?: CashflowAuditLog[];
+  cashflow_report_links?: CashflowReportLink[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -1550,4 +1552,54 @@ export function localTogglePeriodLock(input: {
   db.cashflow_period_locks = locks;
   writeDb(db);
   return lockRow;
+}
+
+export function localListCashflowReportLinks(
+  workspaceId?: string
+): CashflowReportLink[] {
+  const db = readDb();
+  const wsId = workspaceId || db.workspace.id;
+  return (db.cashflow_report_links ?? [])
+    .filter((l) => l.workspace_id === wsId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export function localCreateCashflowReportLink(
+  input: Omit<CashflowReportLink, "id" | "created_at">
+): CashflowReportLink {
+  const db = readDb();
+  const row: CashflowReportLink = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+  };
+  db.cashflow_report_links = [row, ...(db.cashflow_report_links ?? [])];
+  writeDb(db);
+  return row;
+}
+
+export function localDeleteCashflowReportLink(id: string) {
+  const db = readDb();
+  db.cashflow_report_links = (db.cashflow_report_links ?? []).filter(
+    (l) => l.id !== id
+  );
+  writeDb(db);
+}
+
+export function localGetCashflowReportLinkByToken(shareToken: string): {
+  link: CashflowReportLink;
+  companyName: string;
+  companyLogo: string | null;
+} | null {
+  const db = readDb();
+  const link = (db.cashflow_report_links ?? []).find(
+    (l) => l.share_token === shareToken
+  );
+  if (!link) return null;
+  const ws = (db.workspaces ?? []).find((w) => w.id === link.workspace_id) ?? db.workspace;
+  return {
+    link,
+    companyName: ws.name,
+    companyLogo: ws.logo_data_url ?? null,
+  };
 }

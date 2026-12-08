@@ -4,6 +4,7 @@ import { isLocalDevMode } from "@/lib/dev-mode";
 import {
   localGetCashflowBundle,
   localGetDebtBranch,
+  localListCashflowReportLinks,
   localListDebtBranches,
 } from "@/lib/local-store";
 import { CashFlowClient } from "@/components/CashFlowClient";
@@ -16,6 +17,7 @@ import type {
   CashflowInvoicePayment,
   CashflowPeriodLock,
   CashflowRecurringRule,
+  CashflowReportLink,
 } from "@/types/database";
 
 export default async function CashFlowPage() {
@@ -30,6 +32,7 @@ export default async function CashFlowPage() {
   let recurringRules: CashflowRecurringRule[] = [];
   let periodLocks: CashflowPeriodLock[] = [];
   let auditLogs: CashflowAuditLog[] = [];
+  let reportLinks: CashflowReportLink[] = [];
   let existingDebtSummary = { totalOutstanding: 0, unpaidCount: 0, due30d: 0 };
 
   const today = new Date().toISOString().slice(0, 10);
@@ -47,6 +50,7 @@ export default async function CashFlowPage() {
     recurringRules = bundle.recurringRules;
     periodLocks = bundle.periodLocks;
     auditLogs = bundle.auditLogs;
+    reportLinks = localListCashflowReportLinks(workspace.id);
 
     for (const b of localListDebtBranches()) {
       const detail = localGetDebtBranch(b.id);
@@ -72,6 +76,7 @@ export default async function CashFlowPage() {
       recRes,
       lockRes,
       logRes,
+      reportRes,
       branchRes,
     ] = await Promise.all([
       supabase
@@ -116,6 +121,11 @@ export default async function CashFlowPage() {
         .order("created_at", { ascending: false })
         .limit(150),
       supabase
+        .from("cashflow_report_links")
+        .select("*")
+        .eq("workspace_id", workspace.id)
+        .order("created_at", { ascending: false }),
+      supabase
         .from("debt_branches")
         .select("id")
         .eq("workspace_id", workspace.id),
@@ -129,6 +139,7 @@ export default async function CashFlowPage() {
     recurringRules = (recRes.data ?? []) as CashflowRecurringRule[];
     periodLocks = (lockRes.data ?? []) as CashflowPeriodLock[];
     auditLogs = (logRes.data ?? []) as CashflowAuditLog[];
+    reportLinks = (reportRes.data ?? []) as CashflowReportLink[];
 
     const branchIds = (branchRes.data ?? []).map((b: { id: string }) => b.id);
     if (branchIds.length > 0) {
@@ -163,6 +174,7 @@ export default async function CashFlowPage() {
       initialRecurringRules={recurringRules}
       initialPeriodLocks={periodLocks}
       initialAuditLogs={auditLogs}
+      initialReportLinks={reportLinks}
       existingDebtSummary={existingDebtSummary}
     />
   );

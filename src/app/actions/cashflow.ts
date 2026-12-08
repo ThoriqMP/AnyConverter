@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import Decimal from "decimal.js";
 import { z } from "zod";
@@ -9,9 +10,11 @@ import { isLocalDevMode } from "@/lib/dev-mode";
 import {
   localAppendCashflowAuditLog,
   localCreateCashTransfer,
+  localCreateCashflowReportLink,
   localDeleteCashTransaction,
   localDeleteCashTransfer,
   localDeleteCashflowInvoice,
+  localDeleteCashflowReportLink,
   localDeleteRecurringRule,
   localGetCashflowBundle,
   localRecordCashflowInvoicePayment,
@@ -32,6 +35,7 @@ import type {
   CashflowInvoiceStatus,
   CashflowPeriodLock,
   CashflowRecurringRule,
+  CashflowReportLink,
 } from "@/types/database";
 
 const numPos = z.union([z.number(), z.string()]).transform((v) => {
@@ -1217,5 +1221,122 @@ export async function recordReimbursementToCashflowAction(
     return {
       error: err instanceof Error ? err.message : "Gagal mencatat ke Cash Flow.",
     };
+  }
+}
+
+const reportLinkSchema = z.object({
+  title: z.string().trim().min(1, "Judul laporan wajib diisi.").max(120),
+  date_from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid."),
+  date_to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal akhir tidak valid."),
+  account_id: z.string().uuid().nullable().optional(),
+  access_code: z.string().trim().max(32).optional().nullable(),
+  expires_days: z.number().int().min(0).max(365).optional(),
+});
+
+function generateAccessCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(6);
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += chars[bytes[i] % chars.length];
+  }
+  return `CF-${code}`;
+}
+
+export async function createCashflowReportLinkAction(
+  input: z.input<typeof reportLinkSchema>
+): Promise<{ link?: CashflowReportLink; error?: string }> {
+  try {
+    const { user, workspace } = await requireWorkspace();
+    const parsed = reportLinkSchema.safeParse(input);
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message || "Input link laporan tidak valid." };
+    }
+    const d = parsed.data;
+    if (d.date_from > d.date_to) {
+      return { error: "Tanggal mulai tidak boleh melebihi tanggal akhir." };
+    }
+    const customCode = (d.access_code ?? "").trim();
+    if (customCode && customCode.length < 4) {
+      return { error: "Token kredensial minimal 4 karakter." };
+    }
+    const accessCode = customCode || generateAccessCode();
+    const shareToken = crypto.randomBytes(16).toString("hex");
+    const expiresAt =
+      d.expires_days && d.expires_days > 0
+        ? new Date(Date.now() + d.expires_days * 86_400_000).toISOString()
+        : null;
+
+    const payload = {
+      workspace_id: workspace.id,
+      title: d.title,
+      date_from: d.date_from,
+      date_to: d.date_to,
+      account_id: d.account_id ?? null,
+      share_token: shareToken,
+      access_code: accessCode,
+      expires_at: expiresAt,
+      is_active: true,
+      created_by_email: user.email ?? null,
+    };
+
+    if (isLocalDevMode()) {
+      const link = localCreateCashflowReportLink(payload);
+      localAppendCashflowAuditLog({
+        workspace_id: workspace.id,
+        entity_type: "REPORT_LINK",
+        entity_id: link.id,
+        action: "CREATE",
+        actor_email: user.email ?? null,
+        summary: `Buat link laporan "${link.title}" (${link.date_from} s/d ${link.date_to})`,
+      });
+      revalidatePath("/cash-flow");
+      return { link };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("cashflow_report_links")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error || !data) {
+      return { error: error?.message || "Gagal membuat link laporan." };
+    }
+    const link = data as CashflowReportLink;
+    await supabase.from("cashflow_audit_logs").insert({
+      workspace_id: workspace.id,
+      entity_type: "REPORT_LINK",
+      entity_id: link.id,
+      action: "CREATE",
+      actor_email: user.email ?? null,
+      summary: `Buat link laporan "${link.title}" (${link.date_from} s/d ${link.date_to})`,
+    });
+    revalidatePath("/cash-flow");
+    return { link };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Gagal membuat link laporan." };
+  }
+}
+
+export async function deleteCashflowReportLinkAction(
+  id: string
+): Promise<{ success?: boolean; error?: string }> {
+  try {
+    const { workspace } = await requireWorkspace();
+    if (isLocalDevMode()) {
+      localDeleteCashflowReportLink(id);
+    } else {
+      const supabase = await createClient();
+      await supabase
+        .from("cashflow_report_links")
+        .delete()
+        .eq("id", id)
+        .eq("workspace_id", workspace.id);
+    }
+    revalidatePath("/cash-flow");
+    return { success: true };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Gagal menghapus link laporan." };
   }
 }

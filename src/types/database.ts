@@ -443,3 +443,18 @@ export interface CashflowAuditLog {
   metadata?: Record<string, unknown>;
   created_at: string;
 }
+
+export interface CashflowReportLink {
+  id: string;
+  workspace_id: string;
+  title: string;
+  date_from: string;
+  date_to: string;
+  account_id: string | null;
+  share_token: string;
+  access_code: string;
+  expires_at: string | null;
+  is_active: boolean;
+  created_by_email: string | null;
+  created_at: string;
+}

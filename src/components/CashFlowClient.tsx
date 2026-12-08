@@ -9,9 +9,11 @@ import {
   BarChart3,
   CalendarClock,
   CheckCircle2,
+  Copy,
   CreditCard,
   FileDown,
   History,
+  KeyRound,
   Landmark,
   Lock,
   Pencil,
@@ -19,6 +21,7 @@ import {
   Plus,
   Repeat,
   Search,
+  Share2,
   ShieldCheck,
   Trash2,
   Unlock,
@@ -27,9 +30,11 @@ import {
 } from "lucide-react";
 import {
   createCashTransferAction,
+  createCashflowReportLinkAction,
   deleteCashTransactionAction,
   deleteCashTransferAction,
   deleteCashflowInvoiceAction,
+  deleteCashflowReportLinkAction,
   deleteRecurringRuleAction,
   executeRecurringRuleAction,
   recordCashflowInvoicePaymentAction,
@@ -62,6 +67,7 @@ import type {
   CashflowInvoicePayment,
   CashflowPeriodLock,
   CashflowRecurringRule,
+  CashflowReportLink,
   RecurringFrequency,
 } from "@/types/database";
 
@@ -104,6 +110,7 @@ export function CashFlowClient({
   initialRecurringRules,
   initialPeriodLocks,
   initialAuditLogs,
+  initialReportLinks,
   existingDebtSummary,
 }: {
   workspaceName: string;
@@ -117,6 +124,7 @@ export function CashFlowClient({
   initialRecurringRules: CashflowRecurringRule[];
   initialPeriodLocks: CashflowPeriodLock[];
   initialAuditLogs: CashflowAuditLog[];
+  initialReportLinks: CashflowReportLink[];
   existingDebtSummary: {
     totalOutstanding: number;
     unpaidCount: number;
@@ -140,6 +148,17 @@ export function CashFlowClient({
     useState<CashflowPeriodLock[]>(initialPeriodLocks);
   const [auditLogs, setAuditLogs] =
     useState<CashflowAuditLog[]>(initialAuditLogs);
+  const [reportLinks, setReportLinks] =
+    useState<CashflowReportLink[]>(initialReportLinks);
+
+  // Share Report Link modal
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [repTitle, setRepTitle] = useState("Laporan Cash Flow Periodik");
+  const [repFrom, setRepFrom] = useState(`${todayIso.slice(0, 7)}-01`);
+  const [repTo, setRepTo] = useState(todayIso);
+  const [repAccId, setRepAccId] = useState("ALL");
+  const [repAccessCode, setRepAccessCode] = useState("");
+  const [repExpiresDays, setRepExpiresDays] = useState("30");
 
   // Filters for Transactions
   const [search, setSearch] = useState("");
@@ -593,6 +612,17 @@ export function CashFlowClient({
             <FileDown className="w-4 h-4" />
             Export Excel
           </a>
+          <button
+            type="button"
+            onClick={() => {
+              setErrMsg(null);
+              setShowReportModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#A6C8E2] bg-white text-[#2F4A63] hover:bg-[#F4F8FB] text-xs font-semibold cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+            Link Laporan
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -1897,6 +1927,202 @@ export function CashFlowClient({
             </button>
           </form>
         </Modal>
+      )}
+
+      {/* MODAL: SHARE CUSTOM PERIODIC REPORT LINK */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#131B2B]">
+                  Buat Link Laporan Cash Flow (Tanpa Login)
+                </h2>
+                <p className="text-xs text-[#5B91A3]">
+                  Tentukan periode laporan &amp; token kredensial untuk dibagikan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                setErrMsg(null);
+                const res = await createCashflowReportLinkAction({
+                  title: repTitle,
+                  date_from: repFrom,
+                  date_to: repTo,
+                  account_id: repAccId === "ALL" ? null : repAccId,
+                  access_code: repAccessCode.trim() || null,
+                  expires_days: Number(repExpiresDays) || 0,
+                });
+                setBusy(false);
+                if (res.error || !res.link) {
+                  setErrMsg(res.error || "Gagal membuat link laporan.");
+                  return;
+                }
+                setReportLinks((prev) => [res.link!, ...prev]);
+                setRepAccessCode("");
+                notify("Link laporan & token kredensial dibuat.");
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold mb-1">Judul Laporan *</label>
+                <input
+                  required
+                  value={repTitle}
+                  onChange={(e) => setRepTitle(e.target.value)}
+                  className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-semibold mb-1">Dari Tanggal *</label>
+                  <input
+                    type="date"
+                    required
+                    value={repFrom}
+                    onChange={(e) => setRepFrom(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Sampai Tanggal *</label>
+                  <input
+                    type="date"
+                    required
+                    value={repTo}
+                    onChange={(e) => setRepTo(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Filter Akun</label>
+                  <select
+                    value={repAccId}
+                    onChange={(e) => setRepAccId(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] bg-white"
+                  >
+                    <option value="ALL">Semua Akun</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Masa Berlaku</label>
+                  <select
+                    value={repExpiresDays}
+                    onChange={(e) => setRepExpiresDays(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] bg-white"
+                  >
+                    <option value="7">7 Hari</option>
+                    <option value="30">30 Hari</option>
+                    <option value="90">90 Hari</option>
+                    <option value="0">Tanpa Batas</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">
+                  Token Kredensial Akses (kosongkan untuk buat otomatis)
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-3.5 h-3.5 text-[#5B91A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    value={repAccessCode}
+                    onChange={(e) => setRepAccessCode(e.target.value)}
+                    placeholder="cth. AUDIT2026 (min. 4 karakter)"
+                    className="w-full h-9 pl-8 pr-3 rounded-xl border border-[#A6C8E2] font-mono uppercase"
+                  />
+                </div>
+              </div>
+              {errMsg && <p className="text-[#8E1523]">{errMsg}</p>}
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full h-9 rounded-xl bg-[#2F4A63] text-white font-semibold hover:bg-[#131B2B] cursor-pointer"
+              >
+                {busy ? "Membuat..." : "Buat Link & Token Laporan"}
+              </button>
+            </form>
+
+            {reportLinks.length > 0 && (
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B91A3]">
+                  Daftar Link Laporan ({reportLinks.length})
+                </p>
+                <div className="space-y-2 max-h-56 overflow-y-auto">
+                  {reportLinks.map((rl) => {
+                    const url =
+                      typeof window !== "undefined"
+                        ? `${window.location.origin}/report/cash-flow/${rl.share_token}`
+                        : `/report/cash-flow/${rl.share_token}`;
+                    return (
+                      <div
+                        key={rl.id}
+                        className="rounded-xl border border-[#A6C8E2]/70 bg-[#F4F8FB] p-3 text-xs space-y-1.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#131B2B] truncate">
+                              {rl.title}
+                            </p>
+                            <p className="text-[11px] text-[#5B91A3]">
+                              {formatDateShort(rl.date_from)} s/d{" "}
+                              {formatDateShort(rl.date_to)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void deleteCashflowReportLinkAction(rl.id).then(() =>
+                                setReportLinks((p) => p.filter((x) => x.id !== rl.id))
+                              )
+                            }
+                            className="p-1 text-slate-400 hover:text-[#8E1523] cursor-pointer"
+                            title="Hapus link"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <span className="px-2 py-0.5 rounded-lg bg-white border border-[#A6C8E2] font-mono text-[11px] font-bold text-[#2F4A63]">
+                            Token: {rl.access_code}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await navigator.clipboard.writeText(
+                                `${rl.title}\nPeriode: ${rl.date_from} s/d ${rl.date_to}\nLink: ${url}\nToken Akses: ${rl.access_code}`
+                              );
+                              notify("Link & Token berhasil disalin.");
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2F4A63] text-white text-[11px] font-semibold cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                            Salin Link + Token
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {toast && (
