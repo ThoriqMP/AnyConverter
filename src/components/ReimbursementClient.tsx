@@ -618,8 +618,8 @@ export function ReimbursementClient({
                       }
                     }}
                     className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${fType === t
-                      ? "bg-[#2F4A63] text-white shadow-sm"
-                      : "text-[#2F4A63] hover:bg-white"
+                        ? "bg-[#2F4A63] text-white shadow-sm"
+                        : "text-[#2F4A63] hover:bg-white"
                       }`}
                   >
                     {REIMBURSEMENT_TYPE_LABELS[t]}
