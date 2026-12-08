@@ -67,6 +67,7 @@ export function StatementReviewClient({
   const [expandedTxId, setExpandedTxId] = useState<string | null>(null);
   const [mobilePage, setMobilePage] = useState(1);
   const MOBILE_PAGE_SIZE = 25;
+  const [selectedTxIds, setSelectedTxIds] = useState<string[]>([]);
   const [savingIds, setSavingIds] = useState<Record<string, "saving" | "saved">>(
     {}
   );
@@ -210,10 +211,10 @@ export function StatementReviewClient({
         prev.map((tx) =>
           updatedSet.has(tx.id)
             ? {
-                ...tx,
-                account_classification: ruleModal.account_classification,
-                note: ruleModal.default_note.trim() || null,
-              }
+              ...tx,
+              account_classification: ruleModal.account_classification,
+              note: ruleModal.default_note.trim() || null,
+            }
             : tx
         )
       );
@@ -270,7 +271,11 @@ export function StatementReviewClient({
         </div>
 
         <div className="flex items-center gap-3">
-          <ExportExcelButton statementId={statement.id} variant="primary" />
+          <ExportExcelButton
+            statementId={statement.id}
+            selectedIds={selectedTxIds}
+            variant="primary"
+          />
         </div>
       </div>
 
@@ -346,10 +351,44 @@ export function StatementReviewClient({
           </select>
         </div>
 
-        <div className="text-xs text-slate-600 font-medium">
-          Terklasifikasi:{" "}
-          <span className="font-bold text-blue-900 tabular-nums">
-            {totals.classifiedCount} / {transactions.length}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 font-medium">
+          {filteredTransactions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const filteredSet = new Set(filteredTransactions.map((t) => t.id));
+                const allFilteredSelected = filteredTransactions.every((t) =>
+                  selectedTxIds.includes(t.id)
+                );
+                if (allFilteredSelected) {
+                  setSelectedTxIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+                } else {
+                  setSelectedTxIds((prev) =>
+                    Array.from(new Set([...prev, ...filteredTransactions.map((t) => t.id)]))
+                  );
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer"
+            >
+              {filteredTransactions.every((t) => selectedTxIds.includes(t.id))
+                ? "Batal Pilih Hasil Filter"
+                : `Pilih Semua (${filteredTransactions.length})`}
+            </button>
+          )}
+          {selectedTxIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedTxIds([])}
+              className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer"
+            >
+              Bersihkan Pilihan ({selectedTxIds.length})
+            </button>
+          )}
+          <span>
+            Terklasifikasi:{" "}
+            <span className="font-bold text-blue-900 tabular-nums">
+              {totals.classifiedCount} / {transactions.length}
+            </span>
           </span>
         </div>
       </div>
@@ -387,65 +426,87 @@ export function StatementReviewClient({
               const isExpanded = expandedTxId === tx.id;
 
               return (
-                <div key={tx.id} className="transition-colors">
-                  {/* Compact 2-line Summary Row (tap to expand/collapse) */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedTxId((prev) =>
-                        prev === tx.id ? null : tx.id
-                      )
-                    }
-                    className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${
-                      isExpanded ? "bg-blue-50/50" : "hover:bg-slate-50/80"
+                <div
+                  key={tx.id}
+                  className={`transition-colors ${selectedTxIds.includes(tx.id) ? "bg-blue-50/40" : ""
                     }`}
-                  >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] font-mono font-semibold text-slate-500">
-                          #{tx.row_number}
-                        </span>
-                        <span className="text-[11px] font-mono text-slate-500">
-                          {formatDateShort(tx.transaction_date)}
-                        </span>
-                        {tx.account_classification ? (
-                          <span className="inline-flex px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-semibold">
-                            {tx.account_classification}
-                          </span>
-                        ) : (
-                          <span className="inline-flex w-1.5 h-1.5 rounded-full bg-slate-300" />
-                        )}
-                        {saveState === "saved" && (
-                          <Check className="w-3 h-3 text-emerald-600" />
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-900 truncate font-medium">
-                        {tx.description}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-right">
-                        <p
-                          className={`text-xs font-bold font-mono tabular-nums ${
-                            isDebit ? "text-rose-700" : "text-emerald-700"
-                          }`}
-                        >
-                          {isDebit
-                            ? `-${formatCurrency(tx.debit)}`
-                            : `+${formatCurrency(tx.credit)}`}
-                        </p>
-                        <p className="text-[10px] font-mono tabular-nums text-slate-400">
-                          {formatCurrency(tx.running_balance)}
-                        </p>
-                      </div>
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                          isExpanded ? "rotate-180 text-blue-900" : ""
-                        }`}
+                >
+                  {/* Compact 2-line Summary Row (tap to expand/collapse) */}
+                  <div className="flex items-center">
+                    <label
+                      className="pl-3.5 pr-1 py-3 flex items-center cursor-pointer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedTxIds.includes(tx.id)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSelectedTxIds((prev) =>
+                            checked
+                              ? [...prev, tx.id]
+                              : prev.filter((id) => id !== tx.id)
+                          );
+                        }}
+                        aria-label={`Pilih transaksi #${tx.row_number}`}
+                        className="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900"
                       />
-                    </div>
-                  </button>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedTxId((prev) =>
+                          prev === tx.id ? null : tx.id
+                        )
+                      }
+                      className={`flex-1 min-w-0 text-left pr-3.5 pl-2 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${isExpanded ? "bg-blue-50/50" : "hover:bg-slate-50/80"
+                        }`}
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[11px] font-mono font-semibold text-slate-500">
+                            #{tx.row_number}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {formatDateShort(tx.transaction_date)}
+                          </span>
+                          {tx.account_classification ? (
+                            <span className="inline-flex px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-semibold">
+                              {tx.account_classification}
+                            </span>
+                          ) : (
+                            <span className="inline-flex w-1.5 h-1.5 rounded-full bg-slate-300" />
+                          )}
+                          {saveState === "saved" && (
+                            <Check className="w-3 h-3 text-emerald-600" />
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-900 truncate font-medium">
+                          {tx.description}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="text-right">
+                          <p
+                            className={`text-xs font-bold font-mono tabular-nums ${isDebit ? "text-rose-700" : "text-emerald-700"
+                              }`}
+                          >
+                            {isDebit
+                              ? `-${formatCurrency(tx.debit)}`
+                              : `+${formatCurrency(tx.credit)}`}
+                          </p>
+                          <p className="text-[10px] font-mono tabular-nums text-slate-400">
+                            {formatCurrency(tx.running_balance)}
+                          </p>
+                        </div>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180 text-blue-900" : ""
+                            }`}
+                        />
+                      </div>
+                    </button>
+                  </div>
 
                   {/* Expanded Inline Editor */}
                   {isExpanded && (
@@ -569,6 +630,30 @@ export function StatementReviewClient({
               <tr className="bg-[#D9E1F2] text-[#1F4E78] border-b border-slate-300">
                 <th
                   rowSpan={2}
+                  className="px-2.5 py-2 text-center font-bold border-r border-slate-300 w-10"
+                >
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua transaksi"
+                    checked={
+                      filteredTransactions.length > 0 &&
+                      filteredTransactions.every((t) => selectedTxIds.includes(t.id))
+                    }
+                    onChange={(e) => {
+                      const filteredSet = new Set(filteredTransactions.map((t) => t.id));
+                      if (e.target.checked) {
+                        setSelectedTxIds((prev) =>
+                          Array.from(new Set([...prev, ...filteredTransactions.map((t) => t.id)]))
+                        );
+                      } else {
+                        setSelectedTxIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+                      }
+                    }}
+                    className="w-4 h-4 rounded border-slate-400 text-blue-900 focus:ring-blue-900 cursor-pointer"
+                  />
+                </th>
+                <th
+                  rowSpan={2}
                   className="px-3 py-2 text-center font-bold border-r border-slate-300 w-12"
                 >
                   No.
@@ -625,7 +710,7 @@ export function StatementReviewClient({
             <tbody className="divide-y divide-slate-200">
               {/* Opening Balance Row */}
               <tr className="bg-[#FFF2CC] font-semibold text-slate-900">
-                <td className="px-3 py-2.5 border-r border-slate-200" colSpan={5}>
+                <td className="px-3 py-2.5 border-r border-slate-200" colSpan={6}>
                   SALDO AWAL
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono tabular-nums border-r border-slate-200">
@@ -637,7 +722,7 @@ export function StatementReviewClient({
               {filteredTransactions.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="px-4 py-10 text-center text-slate-500"
                   >
                     Tidak ada transaksi yang cocok dengan filter pencarian.
@@ -646,11 +731,29 @@ export function StatementReviewClient({
               ) : (
                 filteredTransactions.map((tx) => {
                   const saveState = savingIds[tx.id];
+                  const isSelected = selectedTxIds.includes(tx.id);
                   return (
                     <tr
                       key={tx.id}
-                      className="hover:bg-slate-50/80 align-top transition-colors"
+                      className={`hover:bg-slate-50/80 align-top transition-colors ${isSelected ? "bg-blue-50/50" : ""
+                        }`}
                     >
+                      <td className="px-2.5 py-2.5 text-center border-r border-slate-100">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setSelectedTxIds((prev) =>
+                              checked
+                                ? [...prev, tx.id]
+                                : prev.filter((id) => id !== tx.id)
+                            );
+                          }}
+                          aria-label={`Pilih baris ${tx.row_number}`}
+                          className="w-4 h-4 rounded border-slate-300 text-blue-900 focus:ring-blue-900 cursor-pointer"
+                        />
+                      </td>
                       <td className="px-3 py-2.5 text-center text-slate-500 font-mono border-r border-slate-100">
                         {tx.row_number}
                       </td>

@@ -5,6 +5,7 @@ import { Download, Loader2, Check } from "lucide-react";
 
 interface ExportExcelButtonProps {
   statementId: string;
+  selectedIds?: string[];
   label?: string;
   variant?: "primary" | "compact" | "pill";
   className?: string;
@@ -12,18 +13,31 @@ interface ExportExcelButtonProps {
 
 export function ExportExcelButton({
   statementId,
-  label = "Export ke Excel (.xlsx)",
+  selectedIds,
+  label,
   variant = "primary",
   className = "",
 }: ExportExcelButtonProps) {
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
+  const hasSelection = Array.isArray(selectedIds) && selectedIds.length > 0;
+  const resolvedLabel =
+    label ??
+    (hasSelection
+      ? `Export Terpilih (${selectedIds.length})`
+      : "Export ke Excel (.xlsx)");
 
   async function handleDownload() {
     if (status === "loading") return;
     setStatus("loading");
 
     try {
-      const response = await fetch(`/api/statements/${statementId}/export`);
+      const response = hasSelection
+        ? await fetch(`/api/statements/${statementId}/export`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: selectedIds }),
+          })
+        : await fetch(`/api/statements/${statementId}/export`);
       if (!response.ok) {
         throw new Error("Gagal mengunduh file Excel.");
       }
@@ -80,7 +94,7 @@ export function ExportExcelButton({
       ) : (
         <>
           <Download className={iconSize} />
-          <span>{label}</span>
+          <span>{resolvedLabel}</span>
         </>
       )}
     </button>

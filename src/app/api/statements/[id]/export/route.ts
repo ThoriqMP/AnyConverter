@@ -8,12 +8,11 @@ import type { Statement, StatementTransaction } from "@/types/database";
 
 export const runtime = "nodejs";
 
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
+async function handleExport(
+  id: string,
+  selectedIds?: string[]
+): Promise<NextResponse> {
   try {
-    const { id } = await context.params;
     let typedStatement: Statement;
     let typedTransactions: StatementTransaction[];
 
@@ -69,6 +68,18 @@ export async function GET(
       typedTransactions = (transactions ?? []) as StatementTransaction[];
     }
 
+    const isSelective = Array.isArray(selectedIds) && selectedIds.length > 0;
+    if (isSelective) {
+      const idSet = new Set(selectedIds);
+      typedTransactions = typedTransactions.filter((t) => idSet.has(t.id));
+      if (typedTransactions.length === 0) {
+        return NextResponse.json(
+          { error: "Tidak ada transaksi terpilih yang ditemukan." },
+          { status: 400 }
+        );
+      }
+    }
+
     const excelBuffer = await generateAccountingExcelBuffer(
       typedStatement,
       typedTransactions
@@ -79,8 +90,9 @@ export async function GET(
       typedStatement.period_year && typedStatement.period_month
         ? `${typedStatement.period_year}-${String(typedStatement.period_month).padStart(2, "0")}`
         : "statement";
+    const selectiveSuffix = isSelective ? `_Terpilih_${typedTransactions.length}` : "";
     const downloadName = sanitizeFilename(
-      `AnyConverter_${typedStatement.account_number ?? baseName}_${periodPart}.xlsx`
+      `AnyConverter_${typedStatement.account_number ?? baseName}_${periodPart}${selectiveSuffix}.xlsx`
     );
 
     return new NextResponse(new Uint8Array(excelBuffer), {
@@ -97,4 +109,37 @@ export async function GET(
       err instanceof Error ? err.message : "Gagal membuat file Excel.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const { searchParams } = new URL(request.url);
+  const idsParam = searchParams.get("ids");
+  const selectedIds = idsParam
+    ? idsParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : undefined;
+  return handleExport(id, selectedIds);
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  let selectedIds: string[] | undefined;
+  try {
+    const body = (await request.json()) as { ids?: unknown };
+    if (Array.isArray(body?.ids)) {
+      selectedIds = body.ids.filter((v): v is string => typeof v === "string" && v.length > 0);
+    }
+  } catch {
+    selectedIds = undefined;
+  }
+  return handleExport(id, selectedIds);
 }
