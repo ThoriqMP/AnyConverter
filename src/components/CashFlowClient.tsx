@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -170,6 +170,46 @@ export function CashFlowClient({
   const [txProject, setTxProject] = useState("");
   const [txDivision, setTxDivision] = useState("");
   const [txDesc, setTxDesc] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("anyconverter_cashflow_last_tx");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<{
+        accountId: string;
+        category: string;
+        project: string;
+        division: string;
+        description: string;
+      }>;
+      if (saved.accountId && accounts.some((a) => a.id === saved.accountId)) {
+        setTxAccountId(saved.accountId);
+      }
+      if (saved.category) setTxCategory(saved.category);
+      if (saved.project) setTxProject(saved.project);
+      if (saved.division) setTxDivision(saved.division);
+      if (saved.description) setTxDesc(saved.description);
+    } catch {
+      // Ignore storage errors
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const { recentProjects, recentDivisions, recentDescriptions } = useMemo(() => {
+    const pSet = new Set<string>();
+    const dSet = new Set<string>();
+    const descSet = new Set<string>();
+    for (const t of transactions) {
+      if (t.project_tag) pSet.add(t.project_tag);
+      if (t.division_tag) dSet.add(t.division_tag);
+      if (t.description) descSet.add(t.description);
+    }
+    return {
+      recentProjects: Array.from(pSet).slice(0, 20),
+      recentDivisions: Array.from(dSet).slice(0, 20),
+      recentDescriptions: Array.from(descSet).slice(0, 25),
+    };
+  }, [transactions]);
 
   // Transfer Modal
   const [showTransferModal, setShowTransferModal] = useState(false);
@@ -343,6 +383,20 @@ export function CashFlowClient({
       return;
     }
     const saved = res.transaction;
+    try {
+      window.localStorage.setItem(
+        "anyconverter_cashflow_last_tx",
+        JSON.stringify({
+          accountId: txAccountId,
+          category: txCategory,
+          project: txProject,
+          division: txDivision,
+          description: txDesc,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
     setTransactions((prev) =>
       prev.some((t) => t.id === saved.id)
         ? prev.map((t) => (t.id === saved.id ? saved : t))
@@ -578,11 +632,11 @@ export function CashFlowClient({
               type="button"
               onClick={() => {
                 setEditingTxId(null);
-                setTxAccountId(accounts[0].id);
+                if (!txAccountId || !accounts.some((a) => a.id === txAccountId)) {
+                  setTxAccountId(accounts[0].id);
+                }
                 setTxDate(todayIso);
-                setTxDirection("OUT");
                 setTxAmount("");
-                setTxDesc("");
                 setErrMsg(null);
                 setShowTxModal(true);
               }}
@@ -1489,25 +1543,43 @@ export function CashFlowClient({
                 ))}
               </select>
               <input
+                list="cashflow-project-tags"
                 value={txProject}
                 onChange={(e) => setTxProject(e.target.value)}
                 placeholder="Tag Proyek (opsional)"
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
+              <datalist id="cashflow-project-tags">
+                {recentProjects.map((p) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
               <input
+                list="cashflow-division-tags"
                 value={txDivision}
                 onChange={(e) => setTxDivision(e.target.value)}
                 placeholder="Tag Divisi (opsional)"
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
+              <datalist id="cashflow-division-tags">
+                {recentDivisions.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
             </div>
             <input
+              list="cashflow-descriptions"
               required
               value={txDesc}
               onChange={(e) => setTxDesc(e.target.value)}
               placeholder="Deskripsi transaksi *"
               className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
             />
+            <datalist id="cashflow-descriptions">
+              {recentDescriptions.map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
             {errMsg && <p className="text-[#8E1523]">{errMsg}</p>}
             <button
               type="submit"
