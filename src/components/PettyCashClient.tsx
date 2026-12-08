@@ -2119,9 +2119,7 @@ export function PettyCashClient({
 
                   <div className="grid grid-cols-2 gap-1 text-[10px]">
                     <p>Tanggal: 03-Dec-26</p>
-                    <p>Nomor: KK-PCBO - 03091</p>
-                    <p>Keperluan: Operasional kantor</p>
-                    {draftSettings.show_budget_code && <p>Kode Anggaran: OPS-01</p>}
+                    <p className="text-right">Nomor: KK-PCBO - 03091</p>
                   </div>
 
                   {/* Mini Table */}

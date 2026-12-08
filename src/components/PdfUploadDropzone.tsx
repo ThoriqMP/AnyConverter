@@ -89,11 +89,17 @@ export function PdfUploadDropzone({
     setSummaryText(null);
     setCreatedStatementId(null);
 
-    if (
-      file.type !== "application/pdf" &&
-      !file.name.toLowerCase().endsWith(".pdf")
-    ) {
-      setError("Hanya file PDF (.pdf) e-Statement BCA yang didukung.");
+    const lower = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" || lower.endsWith(".pdf");
+    const isSpreadsheet =
+      lower.endsWith(".csv") ||
+      lower.endsWith(".xlsx") ||
+      lower.endsWith(".xls");
+
+    if (!isPdf && !isSpreadsheet) {
+      setError(
+        "Format file tidak didukung. Gunakan file PDF (.pdf), CSV (.csv), atau Excel (.xlsx)."
+      );
       return;
     }
 
@@ -109,7 +115,16 @@ export function PdfUploadDropzone({
     try {
       let response: Response;
 
-      if (isLocalDev) {
+      if (isSpreadsheet) {
+        setProgress(35);
+        setStage("parsing");
+        const formData = new FormData();
+        formData.append("file", file);
+        response = await fetch("/api/statements/import-spreadsheet", {
+          method: "POST",
+          body: formData,
+        });
+      } else if (isLocalDev) {
         setProgress(35);
         setStage("parsing");
         const formData = new FormData();
@@ -225,8 +240,8 @@ export function PdfUploadDropzone({
           <input
             id="bca-pdf-upload"
             type="file"
-            accept=".pdf,application/pdf"
-            aria-label="Pilih file PDF e-Statement BCA"
+            accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Pilih file PDF, CSV, atau Excel mutasi rekening"
             className="absolute inset-0 z-10 h-full w-full opacity-0 cursor-pointer"
             onChange={handleFileChange}
           />
@@ -240,15 +255,15 @@ export function PdfUploadDropzone({
               </div>
               <div className="space-y-1">
                 <p className="text-base font-semibold text-slate-900">
-                  Seret &amp; lepas PDF e-Statement BCA di sini
+                  Seret &amp; lepas PDF, CSV, atau Excel (.xlsx) di sini
                 </p>
                 <p className="text-sm text-slate-500">
-                  atau klik untuk memilih file Rekening Giro / Tahapan BCA
-                  (.pdf, maks. 25 MB)
+                  Mendukung e-Statement PDF BCA maupun file mutasi CSV / XLSX
+                  mentah (KlikBCA / MyBCA) untuk dirapikan otomatis
                 </p>
               </div>
-              <span className="mt-1 inline-flex items-center px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-semibold shadow-xs">
-                Pilih File PDF dari Komputer
+              <span className="mt-1 inline-flex items-center px-4 py-2 rounded-lg bg-[#2F4A63] text-white text-xs font-semibold shadow-xs">
+                Pilih File PDF / CSV / XLSX
               </span>
             </>
           )}

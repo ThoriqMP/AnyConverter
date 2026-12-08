@@ -251,22 +251,13 @@ export async function generatePettyCashVoucherPdf(params: {
   });
   y -= 18;
 
-  // Meta grid (2 columns)
+  // Meta grid (2 columns: Tanggal & Nomor saja)
   const leftMeta = [
     `Tanggal : ${formatDateShort(voucher.voucher_date)}`,
-    `Brankas : ${safeText(vault.name, 40)}`,
-    `Keperluan : ${safeText(voucher.general_description, 55)}`,
   ];
   const rightMeta = [
     `Nomor : ${safeText(voucher.voucher_no, 36)}`,
-    `Jenis : ${voucher.direction === "IN" ? "Kas Masuk" : "Kas Keluar"}`,
   ];
-  if (settings.show_budget_code && voucher.budget_code) {
-    rightMeta.push(`Kode Anggaran : ${safeText(voucher.budget_code, 28)}`);
-  }
-  if (settings.show_classification && voucher.account_classification) {
-    rightMeta.push(`Akun : ${safeText(voucher.account_classification, 28)}`);
-  }
 
   const metaStartY = y;
   leftMeta.forEach((line, i) => {
