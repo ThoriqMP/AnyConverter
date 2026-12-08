@@ -8,6 +8,7 @@ import {
   Eye,
   FileText,
   HandCoins,
+  History,
   ImagePlus,
   Loader2,
   Pencil,
@@ -24,6 +25,8 @@ import {
   updateReimbursementStatusAction,
   upsertReimbursementAction,
 } from "@/app/actions/reimbursement";
+import { recordReimbursementToCashflowAction } from "@/app/actions/cashflow";
+import Link from "next/link";
 import { SignaturePad } from "@/components/SignaturePad";
 import {
   REIMBURSEMENT_STATUS_LABELS,
@@ -38,6 +41,9 @@ import {
   parseCurrencyInput,
 } from "@/lib/format";
 import type {
+  CashAccount,
+  CashTransaction,
+  CashflowAuditLog,
   ReimbursementRequestWithItems,
   ReimbursementStatus,
   ReimbursementType,
@@ -72,18 +78,35 @@ function generateRequestNo(type: ReimbursementType, count: number) {
 
 export function ReimbursementClient({
   initialRequests,
+  cashAccounts,
+  initialRecordedCashflows,
+  initialCashflowLogs,
   companyName,
   companyLogo,
   defaultRequesterName,
   defaultSignature,
 }: {
   initialRequests: ReimbursementRequestWithItems[];
+  cashAccounts: CashAccount[];
+  initialRecordedCashflows: CashTransaction[];
+  initialCashflowLogs: CashflowAuditLog[];
   companyName: string;
   companyLogo: string | null;
   defaultRequesterName: string;
   defaultSignature: string | null;
 }) {
   const [requests, setRequests] = useState(initialRequests);
+  const [recordedByReqId, setRecordedByReqId] = useState<
+    Record<string, CashTransaction>
+  >(() => {
+    const map: Record<string, CashTransaction> = {};
+    for (const tx of initialRecordedCashflows) {
+      if (tx.source_id) map[tx.source_id] = tx;
+    }
+    return map;
+  });
+  const [cashflowLogs, setCashflowLogs] =
+    useState<CashflowAuditLog[]>(initialCashflowLogs);
   const [toast, setToast] = useState<string | null>(null);
 
   // Filters
@@ -112,11 +135,85 @@ export function ReimbursementClient({
   const [saving, setSaving] = useState<null | "draft" | "submit">(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Detail / share
+  // Detail / share / record to cash flow
   const [viewing, setViewing] = useState<ReimbursementRequestWithItems | null>(null);
   const [sharing, setSharing] = useState<ReimbursementRequestWithItems | null>(null);
   const [copied, setCopied] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [recordingReq, setRecordingReq] =
+    useState<ReimbursementRequestWithItems | null>(null);
+  const [cfAccountId, setCfAccountId] = useState(cashAccounts[0]?.id ?? "");
+  const [cfDate, setCfDate] = useState(todayIso());
+  const [cfAmount, setCfAmount] = useState("");
+  const [cfCategory, setCfCategory] = useState("Operasional");
+  const [cfDesc, setCfDesc] = useState("");
+  const [cfReason, setCfReason] = useState("");
+  const [cfSaving, setCfSaving] = useState(false);
+  const [cfError, setCfError] = useState<string | null>(null);
+
+  function openRecordCashflowModal(r: ReimbursementRequestWithItems) {
+    const existing = recordedByReqId[r.id];
+    setRecordingReq(r);
+    setCfAccountId(existing?.account_id ?? cashAccounts[0]?.id ?? "");
+    setCfDate(existing?.tx_date ?? todayIso());
+    setCfAmount((existing?.amount ?? r.total_amount).replace(/\.00$/, ""));
+    setCfCategory(existing?.category ?? r.category ?? "Operasional");
+    setCfDesc(
+      existing?.description ??
+      `[${REIMBURSEMENT_TYPE_LABELS[r.request_type]}] ${r.request_no} — ${r.title}`
+    );
+    setCfReason("");
+    setCfError(null);
+  }
+
+  async function handleSaveToCashflow(e: React.FormEvent) {
+    e.preventDefault();
+    if (!recordingReq) return;
+    const prevRef = (
+      recordedByReqId[recordingReq.id]?.amount ?? recordingReq.total_amount
+    ).replace(/\.00$/, "");
+    if (
+      Number(cfAmount || 0) !== Number(prevRef || 0) &&
+      cfReason.trim().length < 3
+    ) {
+      setCfError(
+        "Sertakan alasan perubahan nominal (minimal 3 karakter) untuk tercatat di log."
+      );
+      return;
+    }
+    setCfSaving(true);
+    setCfError(null);
+    const res = await recordReimbursementToCashflowAction({
+      request_id: recordingReq.id,
+      account_id: cfAccountId,
+      tx_date: cfDate,
+      amount: cfAmount,
+      category: cfCategory,
+      description: cfDesc,
+      reason: cfReason.trim() || null,
+    });
+    setCfSaving(false);
+    if (res.error || !res.transaction) {
+      setCfError(res.error || "Gagal mencatat ke Cash Flow.");
+      return;
+    }
+    const savedTx = res.transaction;
+    setRecordedByReqId((prev) => ({ ...prev, [recordingReq.id]: savedTx }));
+    setRequests((prev) =>
+      prev.map((x) =>
+        x.id === recordingReq.id ? { ...x, status: "PAID" } : x
+      )
+    );
+    if (viewing?.id === recordingReq.id) {
+      setViewing((v) => (v ? { ...v, status: "PAID" } : v));
+    }
+    if (res.auditLog) {
+      setCashflowLogs((prev) => [res.auditLog!, ...prev]);
+    }
+    setRecordingReq(null);
+    showToast("Tercatat di Cash Flow & log tersimpan.");
+  }
 
   function showToast(msg: string) {
     setToast(msg);
@@ -491,11 +588,13 @@ export function ReimbursementClient({
                   <RowActions
                     r={r}
                     busy={busyId === r.id}
+                    isRecordedInCashflow={Boolean(recordedByReqId[r.id])}
                     onView={() => setViewing(r)}
                     onShare={() => {
                       setSharing(r);
                       setCopied(false);
                     }}
+                    onRecordCashflow={() => openRecordCashflowModal(r)}
                     onEdit={() => openEdit(r)}
                     onDelete={() => void handleDelete(r)}
                     compact
@@ -558,11 +657,13 @@ export function ReimbursementClient({
                       <RowActions
                         r={r}
                         busy={busyId === r.id}
+                        isRecordedInCashflow={Boolean(recordedByReqId[r.id])}
                         onView={() => setViewing(r)}
                         onShare={() => {
                           setSharing(r);
                           setCopied(false);
                         }}
+                        onRecordCashflow={() => openRecordCashflowModal(r)}
                         onEdit={() => openEdit(r)}
                         onDelete={() => void handleDelete(r)}
                       />
@@ -618,8 +719,8 @@ export function ReimbursementClient({
                       }
                     }}
                     className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${fType === t
-                        ? "bg-[#2F4A63] text-white shadow-sm"
-                        : "text-[#2F4A63] hover:bg-white"
+                      ? "bg-[#2F4A63] text-white shadow-sm"
+                      : "text-[#2F4A63] hover:bg-white"
                       }`}
                   >
                     {REIMBURSEMENT_TYPE_LABELS[t]}
@@ -887,6 +988,18 @@ export function ReimbursementClient({
                 {REIMBURSEMENT_STATUS_LABELS[viewing.status]}
               </span>
               <div className="flex items-center gap-1.5">
+                {(viewing.status === "APPROVED" || viewing.status === "PAID") && (
+                  <button
+                    type="button"
+                    onClick={() => openRecordCashflowModal(viewing)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold hover:bg-[#131B2B] cursor-pointer"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    {recordedByReqId[viewing.id]
+                      ? "Ubah Nilai Cash Flow"
+                      : "Catat ke Cash Flow"}
+                  </button>
+                )}
                 {viewing.status === "APPROVED" && (
                   <button
                     type="button"
@@ -918,13 +1031,208 @@ export function ReimbursementClient({
                 </button>
               </div>
             </div>
-            <div className="p-5 sm:p-6">
+            <div className="p-5 sm:p-6 space-y-5">
               <ReimbursementDocument
                 request={viewing}
                 companyName={companyName}
                 companyLogo={companyLogo}
               />
+
+              {cashflowLogs.some((l) => l.entity_id === viewing.id) && (
+                <div className="rounded-2xl border border-[#A6C8E2]/80 bg-[#F4F8FB] p-4 space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#2F4A63]">
+                    <History className="w-3.5 h-3.5" />
+                    Log Pencatatan &amp; Perubahan Cash Flow
+                  </div>
+                  <div className="space-y-1.5">
+                    {cashflowLogs
+                      .filter((l) => l.entity_id === viewing.id)
+                      .map((log) => (
+                        <div
+                          key={log.id}
+                          className="bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs space-y-0.5"
+                        >
+                          <p className="font-semibold text-[#131B2B]">{log.summary}</p>
+                          <p className="text-[10px] text-[#5B91A3]">
+                            Oleh: {log.actor_email || "System"} •{" "}
+                            {new Date(log.created_at).toLocaleString("id-ID", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CATAT / UBAH NILAI CASH FLOW */}
+      {recordingReq && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-[#A6C8E2] shadow-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-[#131B2B]">
+                  {recordedByReqId[recordingReq.id]
+                    ? "Ubah Nilai Cash Flow"
+                    : "Catat ke Cash Flow"}
+                </h2>
+                <p className="text-xs text-[#5B91A3]">
+                  {recordingReq.request_no} • Nominal Pengajuan: Rp{" "}
+                  {formatCurrency(recordingReq.total_amount)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRecordingReq(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {cashAccounts.length === 0 ? (
+              <div className="rounded-2xl border border-[#A6C8E2] bg-[#F4F8FB] p-4 text-xs text-[#2F4A63] space-y-2">
+                <p>
+                  Belum ada <strong>Akun Kas / Bank</strong> di modul Cash Flow. Buat akun
+                  kas terlebih dahulu agar pencatatan masuk ke saldo akun yang tepat.
+                </p>
+                <Link
+                  href="/cash-flow"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2F4A63] text-white font-semibold"
+                >
+                  Buka Cash Flow &amp; Tambah Akun →
+                </Link>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveToCashflow} className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-semibold text-[#131B2B] mb-1">
+                      Akun Kas / Bank *
+                    </label>
+                    <select
+                      value={cfAccountId}
+                      onChange={(e) => setCfAccountId(e.target.value)}
+                      className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] bg-white"
+                    >
+                      {cashAccounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#131B2B] mb-1">
+                      Tanggal *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={cfDate}
+                      onChange={(e) => setCfDate(e.target.value)}
+                      className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#131B2B] mb-1">
+                      Nominal Masuk Cash Flow (Rp) *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      required
+                      value={formatCurrencyInput(cfAmount)}
+                      onChange={(e) => setCfAmount(parseCurrencyInput(e.target.value))}
+                      className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] font-bold tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-[#131B2B] mb-1">
+                      Kategori
+                    </label>
+                    <input
+                      required
+                      value={cfCategory}
+                      onChange={(e) => setCfCategory(e.target.value)}
+                      className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#131B2B] mb-1">
+                    Deskripsi *
+                  </label>
+                  <input
+                    required
+                    value={cfDesc}
+                    onChange={(e) => setCfDesc(e.target.value)}
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#131B2B] mb-1">
+                    Alasan / Catatan Perubahan Nominal (wajib jika nominal diubah)
+                  </label>
+                  <input
+                    value={cfReason}
+                    onChange={(e) => setCfReason(e.target.value)}
+                    placeholder="cth. Penyesuaian nominal sesuai struk/transfer aktual"
+                    className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  />
+                </div>
+
+                {cfError && (
+                  <p className="text-xs text-[#8E1523] bg-[#8E1523]/10 px-3 py-2 rounded-lg">
+                    {cfError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={cfSaving}
+                  className="w-full h-10 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold hover:bg-[#131B2B] disabled:opacity-60 cursor-pointer"
+                >
+                  {cfSaving
+                    ? "Menyimpan..."
+                    : recordedByReqId[recordingReq.id]
+                      ? "Simpan Perubahan ke Cash Flow"
+                      : "Catat ke Cash Flow"}
+                </button>
+              </form>
+            )}
+
+            {cashflowLogs.some((l) => l.entity_id === recordingReq.id) && (
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B91A3]">
+                  Riwayat Log Pencatatan &amp; Perubahan
+                </p>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {cashflowLogs
+                    .filter((l) => l.entity_id === recordingReq.id)
+                    .map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-xl bg-[#F4F8FB] border border-[#A6C8E2]/60 px-3 py-2 text-[11px]"
+                      >
+                        <p className="font-semibold text-[#131B2B]">{log.summary}</p>
+                        <p className="text-[10px] text-[#5B91A3]">
+                          Oleh: {log.actor_email || "System"} •{" "}
+                          {new Date(log.created_at).toLocaleString("id-ID", {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1099,21 +1407,26 @@ function SummaryCard({
 function RowActions({
   r,
   busy,
+  isRecordedInCashflow,
   onView,
   onShare,
+  onRecordCashflow,
   onEdit,
   onDelete,
   compact = false,
 }: {
   r: ReimbursementRequestWithItems;
   busy: boolean;
+  isRecordedInCashflow: boolean;
   onView: () => void;
   onShare: () => void;
+  onRecordCashflow: () => void;
   onEdit: () => void;
   onDelete: () => void;
   compact?: boolean;
 }) {
   const locked = r.status === "APPROVED" || r.status === "PAID";
+  const canRecord = r.status === "APPROVED" || r.status === "PAID";
   const iconCls = compact ? "w-3 h-3" : "w-3.5 h-3.5";
 
   return (
@@ -1121,26 +1434,46 @@ function RowActions({
       className={`flex items-center ${compact ? "justify-between gap-1" : "justify-end gap-1"
         } shrink-0`}
     >
-      {r.status === "PENDING_SIGN" ? (
-        <button
-          type="button"
-          onClick={onShare}
-          className={`inline-flex items-center gap-1 rounded-lg bg-[#2F4A63] text-white font-semibold hover:bg-[#131B2B] cursor-pointer ${compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"
-            }`}
-        >
-          <Share2 className="w-3 h-3 shrink-0" />
-          <span>{compact ? "TTD" : "Link TTD"}</span>
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onView}
-          className="p-1.5 rounded-lg bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/35 cursor-pointer"
-          title="Lihat"
-        >
-          <Eye className={iconCls} />
-        </button>
-      )}
+      <div className="flex items-center gap-1">
+        {r.status === "PENDING_SIGN" ? (
+          <button
+            type="button"
+            onClick={onShare}
+            className={`inline-flex items-center gap-1 rounded-lg bg-[#2F4A63] text-white font-semibold hover:bg-[#131B2B] cursor-pointer ${compact ? "px-2 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"
+              }`}
+          >
+            <Share2 className="w-3 h-3 shrink-0" />
+            <span>{compact ? "TTD" : "Link TTD"}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onView}
+            className="p-1.5 rounded-lg bg-[#F4F8FB] text-[#2F4A63] hover:bg-[#A6C8E2]/35 cursor-pointer"
+            title="Lihat"
+          >
+            <Eye className={iconCls} />
+          </button>
+        )}
+        {canRecord && (
+          <button
+            type="button"
+            onClick={onRecordCashflow}
+            className={`inline-flex items-center gap-1 rounded-lg font-semibold cursor-pointer ${isRecordedInCashflow
+                ? "bg-[#CFEAE0] text-[#131B2B] hover:bg-[#B7D894]"
+                : "bg-[#2F4A63] text-white hover:bg-[#131B2B]"
+              } ${compact ? "px-1.5 py-1 text-[10px]" : "px-2.5 py-1.5 text-[11px]"}`}
+            title={
+              isRecordedInCashflow
+                ? "Sudah dicatat di Cash Flow (klik untuk ubah nilai)"
+                : "Catat ke Cash Flow"
+            }
+          >
+            <Wallet className="w-3 h-3 shrink-0" />
+            <span>{isRecordedInCashflow ? "CF ✓" : "Catat"}</span>
+          </button>
+        )}
+      </div>
       <div className="flex items-center gap-0.5">
         {!locked && (
           <button

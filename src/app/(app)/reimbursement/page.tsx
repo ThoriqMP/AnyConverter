@@ -1,9 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireWorkspace } from "@/lib/workspace";
 import { isLocalDevMode } from "@/lib/dev-mode";
-import { localListReimbursements } from "@/lib/local-store";
+import {
+  localGetCashflowBundle,
+  localListReimbursements,
+} from "@/lib/local-store";
 import { ReimbursementClient } from "@/components/ReimbursementClient";
 import type {
+  CashAccount,
+  CashTransaction,
+  CashflowAuditLog,
   ReimbursementItem,
   ReimbursementRequest,
   ReimbursementRequestWithItems,
@@ -12,18 +18,53 @@ import type {
 export default async function ReimbursementPage() {
   const { workspace } = await requireWorkspace();
   let requests: ReimbursementRequestWithItems[] = [];
+  let cashAccounts: CashAccount[] = [];
+  let recordedCashflows: CashTransaction[] = [];
+  let cashflowLogs: CashflowAuditLog[] = [];
 
   if (isLocalDevMode()) {
     requests = localListReimbursements();
+    const bundle = localGetCashflowBundle(workspace.id);
+    cashAccounts = bundle.accounts;
+    recordedCashflows = bundle.transactions.filter(
+      (t) => t.source_type === "REIMBURSEMENT" && t.source_id
+    );
+    cashflowLogs = bundle.auditLogs.filter(
+      (l) => l.entity_type === "REIMBURSEMENT"
+    );
   } else {
     const supabase = await createClient();
-    const { data: reqData } = await supabase
-      .from("reimbursement_requests")
-      .select("*")
-      .eq("workspace_id", workspace.id)
-      .order("request_date", { ascending: false })
-      .order("created_at", { ascending: false });
+    const [{ data: reqData }, { data: accData }, { data: txData }, { data: logData }] =
+      await Promise.all([
+        supabase
+          .from("reimbursement_requests")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .order("request_date", { ascending: false })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("cash_accounts")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("cash_transactions")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .eq("source_type", "REIMBURSEMENT"),
+        supabase
+          .from("cashflow_audit_logs")
+          .select("*")
+          .eq("workspace_id", workspace.id)
+          .eq("entity_type", "REIMBURSEMENT")
+          .order("created_at", { ascending: false })
+          .limit(100),
+      ]);
+
     const rows = (reqData ?? []) as ReimbursementRequest[];
+    cashAccounts = (accData ?? []) as CashAccount[];
+    recordedCashflows = (txData ?? []) as CashTransaction[];
+    cashflowLogs = (logData ?? []) as CashflowAuditLog[];
 
     let items: ReimbursementItem[] = [];
     if (rows.length > 0) {
@@ -47,6 +88,9 @@ export default async function ReimbursementPage() {
   return (
     <ReimbursementClient
       initialRequests={requests}
+      cashAccounts={cashAccounts}
+      initialRecordedCashflows={recordedCashflows}
+      initialCashflowLogs={cashflowLogs}
       companyName={workspace.name}
       companyLogo={workspace.logo_data_url ?? null}
       defaultRequesterName={workspace.owner_full_name ?? ""}

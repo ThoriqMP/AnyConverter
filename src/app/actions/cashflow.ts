@@ -16,6 +16,7 @@ import {
   localGetCashflowBundle,
   localRecordCashflowInvoicePayment,
   localTogglePeriodLock,
+  localUpdateReimbursementStatus,
   localUpsertCashAccount,
   localUpsertCashTransaction,
   localUpsertCashflowInvoice,
@@ -26,6 +27,7 @@ import type {
   CashAccount,
   CashTransaction,
   CashTransfer,
+  CashflowAuditLog,
   CashflowInvoice,
   CashflowInvoiceStatus,
   CashflowPeriodLock,
@@ -1010,5 +1012,196 @@ export async function togglePeriodLockAction(input: {
     return { lockRow: data as CashflowPeriodLock };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Gagal mengubah status periode." };
+  }
+}
+
+const recordReimbursementSchema = z.object({
+  request_id: z.string().uuid("ID pengajuan tidak valid."),
+  account_id: z.string().uuid("Akun kas wajib dipilih."),
+  tx_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid."),
+  amount: numPos,
+  category: z.string().trim().min(1).max(60),
+  description: z.string().trim().min(1, "Deskripsi wajib diisi.").max(300),
+  reason: z.string().trim().max(240).optional().nullable(),
+});
+
+export async function recordReimbursementToCashflowAction(
+  input: z.input<typeof recordReimbursementSchema>
+): Promise<{
+  transaction?: CashTransaction;
+  auditLog?: CashflowAuditLog;
+  error?: string;
+}> {
+  try {
+    const { user, workspace } = await requireWorkspace();
+    const parsed = recordReimbursementSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        error: parsed.error.issues[0]?.message || "Input pencatatan tidak valid.",
+      };
+    }
+    const d = parsed.data;
+    const lockErr = await assertPeriodUnlocked(workspace.id, d.tx_date);
+    if (lockErr) return { error: lockErr };
+
+    let account: CashAccount | undefined;
+    let existingTx: CashTransaction | undefined;
+    let reqNo = "";
+    let origAmount = d.amount;
+
+    if (isLocalDevMode()) {
+      const bundle = localGetCashflowBundle(workspace.id);
+      account = bundle.accounts.find((a) => a.id === d.account_id);
+      existingTx = bundle.transactions.find(
+        (t) => t.source_type === "REIMBURSEMENT" && t.source_id === d.request_id
+      );
+      const { localListReimbursements } = await import("@/lib/local-store");
+      const req = localListReimbursements().find((r) => r.id === d.request_id);
+      if (!req) return { error: "Pengajuan / Reimbursement tidak ditemukan." };
+      reqNo = req.request_no;
+      origAmount = req.total_amount;
+    } else {
+      const supabase = await createClient();
+      const [{ data: accData }, { data: reqData }, { data: txData }] =
+        await Promise.all([
+          supabase
+            .from("cash_accounts")
+            .select("*")
+            .eq("id", d.account_id)
+            .eq("workspace_id", workspace.id)
+            .maybeSingle(),
+          supabase
+            .from("reimbursement_requests")
+            .select("id, request_no, total_amount")
+            .eq("id", d.request_id)
+            .eq("workspace_id", workspace.id)
+            .maybeSingle(),
+          supabase
+            .from("cash_transactions")
+            .select("*")
+            .eq("workspace_id", workspace.id)
+            .eq("source_type", "REIMBURSEMENT")
+            .eq("source_id", d.request_id)
+            .maybeSingle(),
+        ]);
+      account = accData as CashAccount | undefined;
+      if (!reqData) return { error: "Pengajuan / Reimbursement tidak ditemukan." };
+      reqNo = reqData.request_no as string;
+      origAmount = String(reqData.total_amount ?? d.amount);
+      existingTx = txData as CashTransaction | undefined;
+    }
+
+    if (!account) return { error: "Akun kas tidak ditemukan." };
+    if (
+      account.account_type === "PETTY_CASH" &&
+      account.max_tx_limit &&
+      new Decimal(d.amount).gt(account.max_tx_limit)
+    ) {
+      return {
+        error: `Nominal melebihi plafon maksimal Petty Cash (${account.max_tx_limit}).`,
+      };
+    }
+
+    const reasonSuffix = d.reason?.trim() ? ` • Alasan: ${d.reason.trim()}` : "";
+    const isUpdate = Boolean(existingTx);
+    const prevAmt = existingTx ? existingTx.amount : origAmount;
+    const summary = isUpdate
+      ? `Ubah nilai Cash Flow ${reqNo}: Rp ${prevAmt} -> Rp ${d.amount}${reasonSuffix}`
+      : `Catat ${reqNo} ke Cash Flow (${account.name}): Rp ${d.amount}${
+          new Decimal(d.amount).eq(origAmount)
+            ? ""
+            : ` (nominal pengajuan awal Rp ${origAmount})`
+        }${reasonSuffix}`;
+
+    const auditPayload = {
+      workspace_id: workspace.id,
+      entity_type: "REIMBURSEMENT",
+      entity_id: d.request_id,
+      action: isUpdate ? "UPDATE_CASHFLOW" : "RECORD_CASHFLOW",
+      actor_email: user.email ?? null,
+      summary,
+      metadata: {
+        request_no: reqNo,
+        previous_amount: prevAmt,
+        new_amount: d.amount,
+        account_name: account.name,
+        reason: d.reason?.trim() || null,
+      },
+    };
+
+    if (isLocalDevMode()) {
+      const tx = localUpsertCashTransaction({
+        id: existingTx?.id ?? null,
+        workspace_id: workspace.id,
+        account_id: d.account_id,
+        tx_date: d.tx_date,
+        direction: "OUT",
+        amount: d.amount,
+        category: d.category,
+        project_tag: existingTx?.project_tag ?? null,
+        division_tag: existingTx?.division_tag ?? null,
+        description: d.description,
+        attachments: existingTx?.attachments ?? [],
+        source_type: "REIMBURSEMENT",
+        source_id: d.request_id,
+        created_by_email: user.email ?? null,
+      });
+      localUpdateReimbursementStatus(d.request_id, "PAID");
+      const auditLog = localAppendCashflowAuditLog(auditPayload);
+      revalidatePath("/reimbursement");
+      revalidatePath("/cash-flow");
+      return { transaction: tx, auditLog };
+    }
+
+    const supabase = await createClient();
+    const txPayload = {
+      workspace_id: workspace.id,
+      account_id: d.account_id,
+      tx_date: d.tx_date,
+      direction: "OUT" as const,
+      amount: d.amount,
+      category: d.category,
+      description: d.description,
+      source_type: "REIMBURSEMENT",
+      source_id: d.request_id,
+      created_by_email: user.email ?? null,
+    };
+    const txQuery = existingTx
+      ? supabase
+          .from("cash_transactions")
+          .update({ ...txPayload, updated_at: new Date().toISOString() })
+          .eq("id", existingTx.id)
+          .eq("workspace_id", workspace.id)
+          .select("*")
+          .single()
+      : supabase.from("cash_transactions").insert(txPayload).select("*").single();
+
+    const { data: txRow, error: txErr } = await txQuery;
+    if (txErr || !txRow) {
+      return { error: txErr?.message || "Gagal mencatat ke Cash Flow." };
+    }
+
+    await supabase
+      .from("reimbursement_requests")
+      .update({ status: "PAID", updated_at: new Date().toISOString() })
+      .eq("id", d.request_id)
+      .eq("workspace_id", workspace.id);
+
+    const { data: logRow } = await supabase
+      .from("cashflow_audit_logs")
+      .insert(auditPayload)
+      .select("*")
+      .single();
+
+    revalidatePath("/reimbursement");
+    revalidatePath("/cash-flow");
+    return {
+      transaction: txRow as CashTransaction,
+      auditLog: (logRow as CashflowAuditLog | null) ?? undefined,
+    };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Gagal mencatat ke Cash Flow.",
+    };
   }
 }
