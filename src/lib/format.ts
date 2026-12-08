@@ -89,3 +89,21 @@ export function sanitizeFilename(name: string): string {
     .replace(/^_|_$/g, "")
     .slice(0, 120);
 }
+
+/**
+ * Formats a numeric string (dot decimal) into Indonesian thousand-dot format for input display.
+ */
+export function formatCurrencyInput(raw: string): string {
+  if (!raw) return "";
+  const clean = raw.replace(".", ",").replace(/[^\d,]/g, "");
+  const [intPart, decPart] = clean.split(",");
+  const formattedInt = (intPart || "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return decPart !== undefined ? `${formattedInt},${decPart}` : formattedInt;
+}
+
+/**
+ * Parses Indonesian thousand-dot input display back into a dot-decimal numeric string.
+ */
+export function parseCurrencyInput(input: string): string {
+  return input.replace(/[^\d,]/g, "").replace(",", ".");
+}

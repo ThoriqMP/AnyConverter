@@ -44,7 +44,12 @@ import {
   computeCashflowProjection,
   computeOperationalCashflow,
 } from "@/lib/cashflow/engine";
-import { formatCurrency, formatDateShort } from "@/lib/format";
+import {
+  formatCurrency,
+  formatCurrencyInput,
+  formatDateShort,
+  parseCurrencyInput,
+} from "@/lib/format";
 import type {
   CashAccount,
   CashAccountType,
@@ -1393,11 +1398,12 @@ export function CashFlowClient({
               <div>
                 <label className="block font-semibold mb-1">Saldo Awal (Rp)</label>
                 <input
-                  type="number"
-                  min="0"
-                  value={accOpening}
-                  onChange={(e) => setAccOpening(e.target.value)}
-                  className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  type="text"
+                  inputMode="decimal"
+                  value={formatCurrencyInput(accOpening)}
+                  onChange={(e) => setAccOpening(parseCurrencyInput(e.target.value))}
+                  placeholder="0"
+                  className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
                 />
               </div>
             </div>
@@ -1407,12 +1413,12 @@ export function CashFlowClient({
                   Plafon Maksimal per Transaksi (Opsional, Rp)
                 </label>
                 <input
-                  type="number"
-                  min="0"
-                  value={accMaxTx}
-                  onChange={(e) => setAccMaxTx(e.target.value)}
-                  placeholder="cth. 500000"
-                  className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                  type="text"
+                  inputMode="decimal"
+                  value={formatCurrencyInput(accMaxTx)}
+                  onChange={(e) => setAccMaxTx(parseCurrencyInput(e.target.value))}
+                  placeholder="cth. 500.000"
+                  className="w-full h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
                 />
               </div>
             )}
@@ -1463,13 +1469,13 @@ export function CashFlowClient({
                 <option value="IN">Cash In (Masuk)</option>
               </select>
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 required
-                min="1"
-                value={txAmount}
-                onChange={(e) => setTxAmount(e.target.value)}
+                value={formatCurrencyInput(txAmount)}
+                onChange={(e) => setTxAmount(parseCurrencyInput(e.target.value))}
                 placeholder="Nominal (Rp) *"
-                className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                className="h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
               />
               <select
                 value={txCategory}
@@ -1562,13 +1568,13 @@ export function CashFlowClient({
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 required
-                min="1"
-                value={trAmount}
-                onChange={(e) => setTrAmount(e.target.value)}
+                value={formatCurrencyInput(trAmount)}
+                onChange={(e) => setTrAmount(parseCurrencyInput(e.target.value))}
                 placeholder="Nominal (Rp) *"
-                className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                className="h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
               />
             </div>
             <input
@@ -1633,13 +1639,13 @@ export function CashFlowClient({
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 required
-                min="1"
-                value={invAmount}
-                onChange={(e) => setInvAmount(e.target.value)}
+                value={formatCurrencyInput(invAmount)}
+                onChange={(e) => setInvAmount(parseCurrencyInput(e.target.value))}
                 placeholder="Total Tagihan (Rp) *"
-                className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                className="h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
               />
               <select
                 value={invCategory}
@@ -1692,12 +1698,13 @@ export function CashFlowClient({
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 required
-                min="1"
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-                className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                value={formatCurrencyInput(payAmount)}
+                onChange={(e) => setPayAmount(parseCurrencyInput(e.target.value))}
+                placeholder="Nominal (Rp) *"
+                className="h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
               />
             </div>
             <input
@@ -1769,13 +1776,13 @@ export function CashFlowClient({
                 className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
               />
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 required
-                min="1"
-                value={recAmount}
-                onChange={(e) => setRecAmount(e.target.value)}
+                value={formatCurrencyInput(recAmount)}
+                onChange={(e) => setRecAmount(parseCurrencyInput(e.target.value))}
                 placeholder="Nominal (Rp) *"
-                className="h-9 px-3 rounded-xl border border-[#A6C8E2]"
+                className="h-9 px-3 rounded-xl border border-[#A6C8E2] tabular-nums"
               />
               <select
                 value={recCategory}

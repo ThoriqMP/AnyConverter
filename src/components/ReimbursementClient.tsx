@@ -31,7 +31,12 @@ import {
   REIMBURSEMENT_TYPE_LABELS,
   ReimbursementDocument,
 } from "@/components/ReimbursementDocument";
-import { formatCurrency, formatDateShort } from "@/lib/format";
+import {
+  formatCurrency,
+  formatCurrencyInput,
+  formatDateShort,
+  parseCurrencyInput,
+} from "@/lib/format";
 import type {
   ReimbursementRequestWithItems,
   ReimbursementStatus,
@@ -613,8 +618,8 @@ export function ReimbursementClient({
                       }
                     }}
                     className={`py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${fType === t
-                        ? "bg-[#2F4A63] text-white shadow-sm"
-                        : "text-[#2F4A63] hover:bg-white"
+                      ? "bg-[#2F4A63] text-white shadow-sm"
+                      : "text-[#2F4A63] hover:bg-white"
                       }`}
                   >
                     {REIMBURSEMENT_TYPE_LABELS[t]}
@@ -744,16 +749,16 @@ export function ReimbursementClient({
                       className={`${inputCls} col-span-7 sm:col-span-3 bg-white`}
                     />
                     <input
-                      type="number"
-                      min="0"
+                      type="text"
                       inputMode="decimal"
-                      value={it.amount}
-                      onChange={(e) =>
+                      value={formatCurrencyInput(it.amount)}
+                      onChange={(e) => {
+                        const parsed = parseCurrencyInput(e.target.value);
                         setFItems((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x))
-                        )
-                      }
-                      placeholder="Nominal"
+                          prev.map((x, i) => (i === idx ? { ...x, amount: parsed } : x))
+                        );
+                      }}
+                      placeholder="0"
                       className={`${inputCls} col-span-4 sm:col-span-3 bg-white text-right tabular-nums`}
                     />
                     <button
