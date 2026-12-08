@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ArrowLeftRight,
   Banknote,
+  TrendingUp,
   Pencil,
   Plus,
   Receipt,
@@ -62,6 +63,13 @@ const NAV_ITEMS = [
     shortLabel: "Petty Cash",
     icon: Banknote,
     proBadge: true,
+  },
+  {
+    href: "/cash-flow",
+    label: "Cash Flow",
+    shortLabel: "Cash Flow",
+    icon: TrendingUp,
+    proBadge: false,
   },
   {
     href: "/reimbursement",

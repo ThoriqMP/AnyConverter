@@ -319,3 +319,127 @@ export interface ReimbursementRequest {
 export interface ReimbursementRequestWithItems extends ReimbursementRequest {
   items: ReimbursementItem[];
 }
+
+export type CashAccountType = "BANK" | "CASH" | "PETTY_CASH" | "EWALLET";
+export type CashTransferType = "INTERNAL_TRANSFER" | "PETTY_CASH_REPLENISHMENT";
+export type CashflowInvoiceKind = "RECEIVABLE" | "PAYABLE";
+export type CashflowInvoiceStatus = "UNPAID" | "PARTIAL" | "PAID" | "OVERDUE";
+export type RecurringFrequency = "WEEKLY" | "MONTHLY" | "YEARLY";
+
+export interface CashAccount {
+  id: string;
+  workspace_id: string;
+  name: string;
+  account_type: CashAccountType;
+  opening_balance: string;
+  currency: string;
+  max_tx_limit: string | null;
+  linked_vault_id: string | null;
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CashTransfer {
+  id: string;
+  workspace_id: string;
+  from_account_id: string;
+  to_account_id: string;
+  transfer_date: string;
+  amount: string;
+  transfer_type: CashTransferType;
+  notes: string | null;
+  created_by_email: string | null;
+  created_at: string;
+}
+
+export interface CashTransaction {
+  id: string;
+  workspace_id: string;
+  account_id: string;
+  tx_date: string;
+  direction: "IN" | "OUT";
+  amount: string;
+  category: string;
+  project_tag: string | null;
+  division_tag: string | null;
+  description: string;
+  attachments?: string[];
+  source_type: string | null;
+  source_id: string | null;
+  created_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CashflowInvoice {
+  id: string;
+  workspace_id: string;
+  kind: CashflowInvoiceKind;
+  party_name: string;
+  invoice_no: string | null;
+  issue_date: string;
+  due_date: string;
+  total_amount: string;
+  paid_amount: string;
+  outstanding_balance: string;
+  status: CashflowInvoiceStatus;
+  category: string;
+  project_tag: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CashflowInvoicePayment {
+  id: string;
+  workspace_id: string;
+  invoice_id: string;
+  account_id: string;
+  cash_transaction_id: string | null;
+  payment_date: string;
+  amount: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface CashflowRecurringRule {
+  id: string;
+  workspace_id: string;
+  account_id: string;
+  direction: "IN" | "OUT";
+  title: string;
+  category: string;
+  project_tag: string | null;
+  division_tag: string | null;
+  amount: string;
+  frequency: RecurringFrequency;
+  next_run_date: string;
+  is_active: boolean;
+  last_generated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CashflowPeriodLock {
+  id: string;
+  workspace_id: string;
+  period_year: number;
+  period_month: number;
+  reason: string;
+  locked_by_email: string | null;
+  locked_at: string;
+}
+
+export interface CashflowAuditLog {
+  id: string;
+  workspace_id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  actor_email: string | null;
+  summary: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}

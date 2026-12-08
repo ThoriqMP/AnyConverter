@@ -12,6 +12,7 @@ import {
   UserCircle2,
   ShieldCheck,
   Receipt,
+  TrendingUp,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser, isWorkspacePro, requireWorkspace } from "@/lib/workspace";
@@ -182,6 +183,13 @@ export default async function DashboardPage() {
       desc: isPro ? `${vaultCount} brankas` : "Fitur Pro",
       icon: Banknote,
       bg: "bg-[#5B91A3] text-white",
+    },
+    {
+      href: "/cash-flow",
+      title: "Cash Flow",
+      desc: "Multi-akun, AR/AP & proyeksi",
+      icon: TrendingUp,
+      bg: "bg-[#2F4A63] text-white",
     },
     {
       href: "/reimbursement",

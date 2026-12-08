@@ -10,6 +10,7 @@ const PROTECTED_PREFIXES = [
   "/history",
   "/kartu-utang",
   "/petty-cash",
+  "/cash-flow",
   "/reimbursement",
   "/profile",
   "/admin",

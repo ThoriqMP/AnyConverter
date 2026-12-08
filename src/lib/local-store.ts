@@ -14,6 +14,14 @@ import type {
   PettyCashVault,
   PettyCashVaultLog,
   PettyCashVoucher,
+  CashAccount,
+  CashTransfer,
+  CashTransaction,
+  CashflowAuditLog,
+  CashflowInvoice,
+  CashflowInvoicePayment,
+  CashflowPeriodLock,
+  CashflowRecurringRule,
   PettyCashVoucherWithItems,
   ReimbursementItem,
   ReimbursementRequest,
@@ -66,6 +74,14 @@ interface LocalDatabase {
   petty_cash_pdf_settings?: PettyCashPdfSettings;
   reimbursement_requests?: ReimbursementRequest[];
   reimbursement_items?: ReimbursementItem[];
+  cash_accounts?: CashAccount[];
+  cash_transfers?: CashTransfer[];
+  cash_transactions?: CashTransaction[];
+  cashflow_invoices?: CashflowInvoice[];
+  cashflow_invoice_payments?: CashflowInvoicePayment[];
+  cashflow_recurring_rules?: CashflowRecurringRule[];
+  cashflow_period_locks?: CashflowPeriodLock[];
+  cashflow_audit_logs?: CashflowAuditLog[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -1239,4 +1255,299 @@ export function localSignReimbursementByToken(input: {
   db.reimbursement_requests = requests;
   writeDb(db);
   return attachReimbursementItems(db, requests[idx]);
+}
+
+// =============================================================================
+// Cash Flow & Petty Cash Terpadu (Local Dev)
+// =============================================================================
+
+export interface LocalCashflowBundle {
+  accounts: CashAccount[];
+  transfers: CashTransfer[];
+  transactions: CashTransaction[];
+  invoices: CashflowInvoice[];
+  invoicePayments: CashflowInvoicePayment[];
+  recurringRules: CashflowRecurringRule[];
+  periodLocks: CashflowPeriodLock[];
+  auditLogs: CashflowAuditLog[];
+}
+
+export function localGetCashflowBundle(workspaceId?: string): LocalCashflowBundle {
+  const db = readDb();
+  const wsId = workspaceId || db.workspace.id;
+  return {
+    accounts: (db.cash_accounts ?? []).filter((a) => a.workspace_id === wsId),
+    transfers: (db.cash_transfers ?? [])
+      .filter((t) => t.workspace_id === wsId)
+      .sort((a, b) => b.transfer_date.localeCompare(a.transfer_date)),
+    transactions: (db.cash_transactions ?? [])
+      .filter((t) => t.workspace_id === wsId)
+      .sort((a, b) =>
+        a.tx_date === b.tx_date
+          ? b.created_at.localeCompare(a.created_at)
+          : b.tx_date.localeCompare(a.tx_date)
+      ),
+    invoices: (db.cashflow_invoices ?? [])
+      .filter((i) => i.workspace_id === wsId)
+      .sort((a, b) => a.due_date.localeCompare(b.due_date)),
+    invoicePayments: (db.cashflow_invoice_payments ?? []).filter(
+      (p) => p.workspace_id === wsId
+    ),
+    recurringRules: (db.cashflow_recurring_rules ?? [])
+      .filter((r) => r.workspace_id === wsId)
+      .sort((a, b) => a.next_run_date.localeCompare(b.next_run_date)),
+    periodLocks: (db.cashflow_period_locks ?? [])
+      .filter((l) => l.workspace_id === wsId)
+      .sort((a, b) =>
+        a.period_year === b.period_year
+          ? b.period_month - a.period_month
+          : b.period_year - a.period_year
+      ),
+    auditLogs: (db.cashflow_audit_logs ?? [])
+      .filter((l) => l.workspace_id === wsId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 150),
+  };
+}
+
+export function localAppendCashflowAuditLog(input: {
+  workspace_id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  actor_email: string | null;
+  summary: string;
+  metadata?: Record<string, unknown>;
+}): CashflowAuditLog {
+  const db = readDb();
+  const log: CashflowAuditLog = {
+    id: crypto.randomUUID(),
+    workspace_id: input.workspace_id,
+    entity_type: input.entity_type,
+    entity_id: input.entity_id,
+    action: input.action,
+    actor_email: input.actor_email,
+    summary: input.summary,
+    metadata: input.metadata ?? {},
+    created_at: new Date().toISOString(),
+  };
+  db.cashflow_audit_logs = [log, ...(db.cashflow_audit_logs ?? [])].slice(0, 500);
+  writeDb(db);
+  return log;
+}
+
+export function localUpsertCashAccount(
+  input: Omit<CashAccount, "id" | "created_at" | "updated_at"> & { id?: string | null }
+): CashAccount {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const list = db.cash_accounts ?? [];
+  const idx = input.id ? list.findIndex((a) => a.id === input.id) : -1;
+  let saved: CashAccount;
+  if (idx >= 0) {
+    saved = { ...list[idx], ...input, id: list[idx].id, updated_at: now };
+    list[idx] = saved;
+  } else {
+    saved = {
+      ...input,
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(saved);
+  }
+  db.cash_accounts = list;
+  writeDb(db);
+  return saved;
+}
+
+export function localCreateCashTransfer(
+  input: Omit<CashTransfer, "id" | "created_at">
+): CashTransfer {
+  const db = readDb();
+  const item: CashTransfer = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+  };
+  db.cash_transfers = [item, ...(db.cash_transfers ?? [])];
+  writeDb(db);
+  return item;
+}
+
+export function localDeleteCashTransfer(id: string) {
+  const db = readDb();
+  db.cash_transfers = (db.cash_transfers ?? []).filter((t) => t.id !== id);
+  writeDb(db);
+}
+
+export function localUpsertCashTransaction(
+  input: Omit<CashTransaction, "id" | "created_at" | "updated_at"> & {
+    id?: string | null;
+  }
+): CashTransaction {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const list = db.cash_transactions ?? [];
+  const idx = input.id ? list.findIndex((t) => t.id === input.id) : -1;
+  let saved: CashTransaction;
+  if (idx >= 0) {
+    saved = { ...list[idx], ...input, id: list[idx].id, updated_at: now };
+    list[idx] = saved;
+  } else {
+    saved = {
+      ...input,
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(saved);
+  }
+  db.cash_transactions = list;
+  writeDb(db);
+  return saved;
+}
+
+export function localDeleteCashTransaction(id: string) {
+  const db = readDb();
+  db.cash_transactions = (db.cash_transactions ?? []).filter((t) => t.id !== id);
+  writeDb(db);
+}
+
+export function localUpsertCashflowInvoice(
+  input: Omit<CashflowInvoice, "id" | "created_at" | "updated_at"> & {
+    id?: string | null;
+  }
+): CashflowInvoice {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const list = db.cashflow_invoices ?? [];
+  const idx = input.id ? list.findIndex((i) => i.id === input.id) : -1;
+  let saved: CashflowInvoice;
+  if (idx >= 0) {
+    saved = { ...list[idx], ...input, id: list[idx].id, updated_at: now };
+    list[idx] = saved;
+  } else {
+    saved = {
+      ...input,
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(saved);
+  }
+  db.cashflow_invoices = list;
+  writeDb(db);
+  return saved;
+}
+
+export function localRecordCashflowInvoicePayment(
+  input: Omit<CashflowInvoicePayment, "id" | "created_at">,
+  updatedInvoiceFields: Pick<
+    CashflowInvoice,
+    "paid_amount" | "outstanding_balance" | "status"
+  >
+): CashflowInvoicePayment {
+  const db = readDb();
+  const payment: CashflowInvoicePayment = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+  };
+  db.cashflow_invoice_payments = [payment, ...(db.cashflow_invoice_payments ?? [])];
+  db.cashflow_invoices = (db.cashflow_invoices ?? []).map((inv) =>
+    inv.id === input.invoice_id
+      ? {
+          ...inv,
+          ...updatedInvoiceFields,
+          updated_at: new Date().toISOString(),
+        }
+      : inv
+  );
+  writeDb(db);
+  return payment;
+}
+
+export function localDeleteCashflowInvoice(id: string) {
+  const db = readDb();
+  db.cashflow_invoices = (db.cashflow_invoices ?? []).filter((i) => i.id !== id);
+  db.cashflow_invoice_payments = (db.cashflow_invoice_payments ?? []).filter(
+    (p) => p.invoice_id !== id
+  );
+  writeDb(db);
+}
+
+export function localUpsertRecurringRule(
+  input: Omit<CashflowRecurringRule, "id" | "created_at" | "updated_at"> & {
+    id?: string | null;
+  }
+): CashflowRecurringRule {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const list = db.cashflow_recurring_rules ?? [];
+  const idx = input.id ? list.findIndex((r) => r.id === input.id) : -1;
+  let saved: CashflowRecurringRule;
+  if (idx >= 0) {
+    saved = { ...list[idx], ...input, id: list[idx].id, updated_at: now };
+    list[idx] = saved;
+  } else {
+    saved = {
+      ...input,
+      id: crypto.randomUUID(),
+      created_at: now,
+      updated_at: now,
+    };
+    list.push(saved);
+  }
+  db.cashflow_recurring_rules = list;
+  writeDb(db);
+  return saved;
+}
+
+export function localDeleteRecurringRule(id: string) {
+  const db = readDb();
+  db.cashflow_recurring_rules = (db.cashflow_recurring_rules ?? []).filter(
+    (r) => r.id !== id
+  );
+  writeDb(db);
+}
+
+export function localTogglePeriodLock(input: {
+  workspace_id: string;
+  period_year: number;
+  period_month: number;
+  lock: boolean;
+  reason: string;
+  actor_email: string | null;
+}): CashflowPeriodLock | null {
+  const db = readDb();
+  const locks = db.cashflow_period_locks ?? [];
+  const existingIdx = locks.findIndex(
+    (l) =>
+      l.workspace_id === input.workspace_id &&
+      l.period_year === input.period_year &&
+      l.period_month === input.period_month
+  );
+  if (!input.lock) {
+    if (existingIdx >= 0) {
+      locks.splice(existingIdx, 1);
+      db.cashflow_period_locks = locks;
+      writeDb(db);
+    }
+    return null;
+  }
+  const lockRow: CashflowPeriodLock = {
+    id: existingIdx >= 0 ? locks[existingIdx].id : crypto.randomUUID(),
+    workspace_id: input.workspace_id,
+    period_year: input.period_year,
+    period_month: input.period_month,
+    reason: input.reason,
+    locked_by_email: input.actor_email,
+    locked_at: new Date().toISOString(),
+  };
+  if (existingIdx >= 0) locks[existingIdx] = lockRow;
+  else locks.push(lockRow);
+  db.cashflow_period_locks = locks;
+  writeDb(db);
+  return lockRow;
 }
