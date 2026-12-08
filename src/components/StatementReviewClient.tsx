@@ -211,10 +211,10 @@ export function StatementReviewClient({
         prev.map((tx) =>
           updatedSet.has(tx.id)
             ? {
-              ...tx,
-              account_classification: ruleModal.account_classification,
-              note: ruleModal.default_note.trim() || null,
-            }
+                ...tx,
+                account_classification: ruleModal.account_classification,
+                note: ruleModal.default_note.trim() || null,
+              }
             : tx
         )
       );
@@ -428,8 +428,9 @@ export function StatementReviewClient({
               return (
                 <div
                   key={tx.id}
-                  className={`transition-colors ${selectedTxIds.includes(tx.id) ? "bg-blue-50/40" : ""
-                    }`}
+                  className={`transition-colors ${
+                    selectedTxIds.includes(tx.id) ? "bg-blue-50/40" : ""
+                  }`}
                 >
                   {/* Compact 2-line Summary Row (tap to expand/collapse) */}
                   <div className="flex items-center">
@@ -459,53 +460,56 @@ export function StatementReviewClient({
                           prev === tx.id ? null : tx.id
                         )
                       }
-                      className={`flex-1 min-w-0 text-left pr-3.5 pl-2 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${isExpanded ? "bg-blue-50/50" : "hover:bg-slate-50/80"
-                        }`}
+                      className={`flex-1 min-w-0 text-left pr-3.5 pl-2 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${
+                        isExpanded ? "bg-blue-50/50" : "hover:bg-slate-50/80"
+                      }`}
                     >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] font-mono font-semibold text-slate-500">
-                            #{tx.row_number}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] font-mono font-semibold text-slate-500">
+                          #{tx.row_number}
+                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">
+                          {formatDateShort(tx.transaction_date)}
+                        </span>
+                        {tx.account_classification ? (
+                          <span className="inline-flex px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-semibold">
+                            {tx.account_classification}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-500">
-                            {formatDateShort(tx.transaction_date)}
-                          </span>
-                          {tx.account_classification ? (
-                            <span className="inline-flex px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-900 border border-blue-200 text-[10px] font-semibold">
-                              {tx.account_classification}
-                            </span>
-                          ) : (
-                            <span className="inline-flex w-1.5 h-1.5 rounded-full bg-slate-300" />
-                          )}
-                          {saveState === "saved" && (
-                            <Check className="w-3 h-3 text-emerald-600" />
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-900 truncate font-medium">
-                          {tx.description}
+                        ) : (
+                          <span className="inline-flex w-1.5 h-1.5 rounded-full bg-slate-300" />
+                        )}
+                        {saveState === "saved" && (
+                          <Check className="w-3 h-3 text-emerald-600" />
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-900 truncate font-medium">
+                        {tx.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <p
+                          className={`text-xs font-bold font-mono tabular-nums ${
+                            isDebit ? "text-rose-700" : "text-emerald-700"
+                          }`}
+                        >
+                          {isDebit
+                            ? `-${formatCurrency(tx.debit)}`
+                            : `+${formatCurrency(tx.credit)}`}
+                        </p>
+                        <p className="text-[10px] font-mono tabular-nums text-slate-400">
+                          {formatCurrency(tx.running_balance)}
                         </p>
                       </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="text-right">
-                          <p
-                            className={`text-xs font-bold font-mono tabular-nums ${isDebit ? "text-rose-700" : "text-emerald-700"
-                              }`}
-                          >
-                            {isDebit
-                              ? `-${formatCurrency(tx.debit)}`
-                              : `+${formatCurrency(tx.credit)}`}
-                          </p>
-                          <p className="text-[10px] font-mono tabular-nums text-slate-400">
-                            {formatCurrency(tx.running_balance)}
-                          </p>
-                        </div>
-                        <ChevronDown
-                          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? "rotate-180 text-blue-900" : ""
-                            }`}
-                        />
-                      </div>
-                    </button>
+                      <ChevronDown
+                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
+                          isExpanded ? "rotate-180 text-blue-900" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
                   </div>
 
                   {/* Expanded Inline Editor */}
@@ -735,8 +739,9 @@ export function StatementReviewClient({
                   return (
                     <tr
                       key={tx.id}
-                      className={`hover:bg-slate-50/80 align-top transition-colors ${isSelected ? "bg-blue-50/50" : ""
-                        }`}
+                      className={`hover:bg-slate-50/80 align-top transition-colors ${
+                        isSelected ? "bg-blue-50/50" : ""
+                      }`}
                     >
                       <td className="px-2.5 py-2.5 text-center border-r border-slate-100">
                         <input
