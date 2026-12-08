@@ -193,6 +193,8 @@ export function PettyCashClient({
   // Quick Creator Signature Modal (from row action)
   const [signingCreatorVoucher, setSigningCreatorVoucher] =
     useState<PettyCashVoucherWithItems | null>(null);
+  const [printingVoucher, setPrintingVoucher] =
+    useState<PettyCashVoucherWithItems | null>(null);
   const [quickCreatorName, setQuickCreatorName] = useState("");
   const [quickCreatorSig, setQuickCreatorSig] = useState<string | null>(null);
   const [quickCreatorSaving, setQuickCreatorSaving] = useState(false);
@@ -1099,13 +1101,14 @@ export function PettyCashClient({
                       )}
                       {copiedSignId === r.id ? "Link Disalin ✓" : "Kirim Link Tujuan"}
                     </button>
-                    <a
-                      href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold"
+                    <button
+                      type="button"
+                      onClick={() => setPrintingVoucher(r)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#CFEAE0] text-[#131B2B] text-xs font-semibold cursor-pointer"
                     >
                       <FileDown className="w-3.5 h-3.5" />
                       PDF
-                    </a>
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditVoucher(r)}
@@ -1259,14 +1262,15 @@ export function PettyCashClient({
                                 ? "Link Tujuan Disalin ✓"
                                 : "Kirim Link Tujuan"}
                             </button>
-                            <a
-                              href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault?.id}&voucherId=${r.id}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#CFEAE0] text-[#131B2B] hover:bg-[#B7D894]/70 font-semibold"
+                            <button
+                              type="button"
+                              onClick={() => setPrintingVoucher(r)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#CFEAE0] text-[#131B2B] hover:bg-[#B7D894]/70 font-semibold cursor-pointer"
                               title="Cetak Bukti Petty Cash PDF"
                             >
                               <FileDown className="w-3.5 h-3.5" />
                               PDF
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEditVoucher(r)}
@@ -2326,6 +2330,50 @@ export function PettyCashClient({
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: OPSI CETAK PDF VOUCHER */}
+      {printingVoucher && activeVault && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl border border-[#A6C8E2] shadow-xl w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-[#131B2B]">
+                  Cetak PDF Bukti Petty Cash
+                </h2>
+                <p className="text-xs text-[#5B91A3] font-mono">
+                  {printingVoucher.voucher_no}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrintingVoucher(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <a
+                href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault.id}&voucherId=${printingVoucher.id}&includeApprover=1`}
+                onClick={() => setPrintingVoucher(null)}
+                className="w-full py-2.5 px-3.5 rounded-xl bg-[#2F4A63] text-white text-xs font-semibold hover:bg-[#131B2B] flex items-center justify-between"
+              >
+                <span>Dengan TTD yang Menyetujui</span>
+                <FileDown className="w-4 h-4" />
+              </a>
+              <a
+                href={`/api/petty-cash/export?mode=voucher&vaultId=${activeVault.id}&voucherId=${printingVoucher.id}&includeApprover=0`}
+                onClick={() => setPrintingVoucher(null)}
+                className="w-full py-2.5 px-3.5 rounded-xl border border-[#A6C8E2] bg-[#F4F8FB] text-[#2F4A63] text-xs font-semibold hover:bg-[#A6C8E2]/30 flex items-center justify-between"
+              >
+                <span>Tanpa TTD yang Menyetujui</span>
+                <FileDown className="w-4 h-4" />
+              </a>
+            </div>
           </div>
         </div>
       )}

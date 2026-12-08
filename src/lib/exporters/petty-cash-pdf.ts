@@ -199,8 +199,9 @@ export async function generatePettyCashVoucherPdf(params: {
   vault: PettyCashVault;
   voucher: PettyCashVoucherWithItems;
   settings: PettyCashPdfSettings;
+  includeApproverSignature?: boolean;
 }): Promise<Buffer> {
-  const { vault, voucher, settings } = params;
+  const { vault, voucher, settings, includeApproverSignature = true } = params;
   const doc = await PDFDocument.create();
   const [width, height] = getPageDimensions(
     settings.paper_size,
@@ -429,13 +430,15 @@ export async function generatePettyCashVoucherPdf(params: {
     font: fontRegular,
     color: pal.primary,
   });
-  page.drawText(safeText(settings.approved_by_label || "Disetujui oleh", 30), {
-    x: sigRightX,
-    y,
-    size: 9,
-    font: fontRegular,
-    color: pal.primary,
-  });
+  if (includeApproverSignature) {
+    page.drawText(safeText(settings.approved_by_label || "Disetujui oleh", 30), {
+      x: sigRightX,
+      y,
+      size: 9,
+      font: fontRegular,
+      color: pal.primary,
+    });
+  }
 
   // Embed Creator & Approver Digital Signatures if present
   const sigImgTopY = y - 4;
@@ -463,7 +466,9 @@ export async function generatePettyCashVoucherPdf(params: {
     }
   };
   await embedSig(voucher.creator_signature_data_url, sigLeftX);
-  await embedSig(voucher.approver_signature_data_url, sigRightX);
+  if (includeApproverSignature) {
+    await embedSig(voucher.approver_signature_data_url, sigRightX);
+  }
 
   y -= 44;
   page.drawLine({
@@ -472,12 +477,14 @@ export async function generatePettyCashVoucherPdf(params: {
     thickness: 0.7,
     color: pal.border,
   });
-  page.drawLine({
-    start: { x: sigRightX - 10, y },
-    end: { x: sigRightX + 110, y },
-    thickness: 0.7,
-    color: pal.border,
-  });
+  if (includeApproverSignature) {
+    page.drawLine({
+      start: { x: sigRightX - 10, y },
+      end: { x: sigRightX + 110, y },
+      thickness: 0.7,
+      color: pal.border,
+    });
+  }
 
   y -= 12;
   page.drawText(safeText(voucher.created_by_name || "( ........................ )", 35), {
@@ -487,13 +494,15 @@ export async function generatePettyCashVoucherPdf(params: {
     font: fontBold,
     color: pal.primary,
   });
-  page.drawText(safeText(voucher.approved_by_name || "( ........................ )", 35), {
-    x: sigRightX,
-    y,
-    size: 8.5,
-    font: fontBold,
-    color: pal.primary,
-  });
+  if (includeApproverSignature) {
+    page.drawText(safeText(voucher.approved_by_name || "( ........................ )", 35), {
+      x: sigRightX,
+      y,
+      size: 8.5,
+      font: fontBold,
+      color: pal.primary,
+    });
+  }
 
   drawFooter({ page, settings, fontRegular, margin, width });
 

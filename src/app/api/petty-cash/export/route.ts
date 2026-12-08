@@ -37,6 +37,7 @@ export async function GET(request: Request) {
     const mode = url.searchParams.get("mode") === "voucher" ? "voucher" : "ledger";
     const vaultId = url.searchParams.get("vaultId") || "";
     const voucherId = url.searchParams.get("voucherId") || "";
+    const includeApprover = url.searchParams.get("includeApprover") !== "0";
     const q = (url.searchParams.get("q") || "").trim().toLowerCase();
     const direction = url.searchParams.get("direction") || "ALL";
     const classification = url.searchParams.get("classification") || "ALL";
@@ -142,6 +143,7 @@ export async function GET(request: Request) {
         vault,
         voucher: target,
         settings,
+        includeApproverSignature: includeApprover,
       });
       const safeVault = vault.name.replace(/[^a-zA-Z0-9_-]+/g, "_");
       const safeNo = target.voucher_no.replace(/[^a-zA-Z0-9_-]+/g, "_");
