@@ -15,6 +15,7 @@ import {
   ChevronRight,
   ArrowLeftRight,
   Banknote,
+  HandCoins,
   TrendingUp,
   Pencil,
   Plus,
@@ -76,6 +77,13 @@ const NAV_ITEMS = [
     label: "Pengajuan & Reimburse",
     shortLabel: "Reimburse",
     icon: Receipt,
+    proBadge: false,
+  },
+  {
+    href: "/kasbon",
+    label: "Kasbon Karyawan",
+    shortLabel: "Kasbon",
+    icon: HandCoins,
     proBadge: false,
   },
   {

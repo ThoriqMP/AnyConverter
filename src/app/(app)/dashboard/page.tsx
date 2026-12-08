@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Receipt,
   TrendingUp,
+  HandCoins,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminUser, isWorkspacePro, requireWorkspace } from "@/lib/workspace";
@@ -197,6 +198,13 @@ export default async function DashboardPage() {
       desc: "Pengajuan & klaim biaya",
       icon: Receipt,
       bg: "bg-[#131B2B] text-white",
+    },
+    {
+      href: "/kasbon",
+      title: "Kasbon",
+      desc: "Pinjaman & tenor karyawan",
+      icon: HandCoins,
+      bg: "bg-[#5B91A3] text-white",
     },
     {
       href: "/history",

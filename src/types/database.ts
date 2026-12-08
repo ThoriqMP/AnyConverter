@@ -458,3 +458,46 @@ export interface CashflowReportLink {
   created_by_email: string | null;
   created_at: string;
 }
+
+export type EmployeeLoanStatus = "ACTIVE" | "PAID";
+export type EmployeeInstallmentStatus = "UNPAID" | "PARTIAL" | "PAID";
+
+export interface EmployeeLoanInstallment {
+  id: string;
+  workspace_id: string;
+  loan_id: string;
+  installment_no: number;
+  due_date: string;
+  amount_due: string;
+  amount_paid: string;
+  status: EmployeeInstallmentStatus;
+  paid_at: string | null;
+  account_id: string | null;
+  cash_transaction_id: string | null;
+  notes: string | null;
+}
+
+export interface EmployeeLoan {
+  id: string;
+  workspace_id: string;
+  loan_no: string;
+  employee_name: string;
+  employee_division: string | null;
+  loan_date: string;
+  account_id: string | null;
+  cash_transaction_id: string | null;
+  principal_amount: string;
+  tenor_count: number;
+  first_due_date: string;
+  paid_amount: string;
+  remaining_balance: string;
+  status: EmployeeLoanStatus;
+  notes: string | null;
+  created_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployeeLoanWithInstallments extends EmployeeLoan {
+  installments: EmployeeLoanInstallment[];
+}

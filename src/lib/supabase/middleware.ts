@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   "/petty-cash",
   "/cash-flow",
   "/reimbursement",
+  "/kasbon",
   "/profile",
   "/admin",
 ];

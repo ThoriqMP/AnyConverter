@@ -23,6 +23,9 @@ import type {
   CashflowPeriodLock,
   CashflowRecurringRule,
   CashflowReportLink,
+  EmployeeLoan,
+  EmployeeLoanInstallment,
+  EmployeeLoanWithInstallments,
   PettyCashVoucherWithItems,
   ReimbursementItem,
   ReimbursementRequest,
@@ -84,6 +87,8 @@ interface LocalDatabase {
   cashflow_period_locks?: CashflowPeriodLock[];
   cashflow_audit_logs?: CashflowAuditLog[];
   cashflow_report_links?: CashflowReportLink[];
+  employee_loans?: EmployeeLoan[];
+  employee_loan_installments?: EmployeeLoanInstallment[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -1602,4 +1607,102 @@ export function localGetCashflowReportLinkByToken(shareToken: string): {
     companyName: ws.name,
     companyLogo: ws.logo_data_url ?? null,
   };
+}
+
+// =============================================================================
+// Pinjaman Karyawan / Kasbon (Local Dev)
+// =============================================================================
+
+export function localListEmployeeLoans(
+  workspaceId?: string
+): EmployeeLoanWithInstallments[] {
+  const db = readDb();
+  const wsId = workspaceId || db.workspace.id;
+  const insts = db.employee_loan_installments ?? [];
+  return (db.employee_loans ?? [])
+    .filter((l) => l.workspace_id === wsId)
+    .sort((a, b) => b.loan_date.localeCompare(a.loan_date))
+    .map((l) => ({
+      ...l,
+      installments: insts
+        .filter((i) => i.loan_id === l.id)
+        .sort((a, b) => a.installment_no - b.installment_no),
+    }));
+}
+
+export function localCreateEmployeeLoan(
+  loanInput: Omit<EmployeeLoan, "id" | "created_at" | "updated_at">,
+  installmentsInput: Array<Omit<EmployeeLoanInstallment, "id" | "loan_id">>
+): EmployeeLoanWithInstallments {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const loan: EmployeeLoan = {
+    ...loanInput,
+    id: crypto.randomUUID(),
+    created_at: now,
+    updated_at: now,
+  };
+  const installments: EmployeeLoanInstallment[] = installmentsInput.map((it) => ({
+    ...it,
+    id: crypto.randomUUID(),
+    loan_id: loan.id,
+  }));
+  db.employee_loans = [loan, ...(db.employee_loans ?? [])];
+  db.employee_loan_installments = [
+    ...(db.employee_loan_installments ?? []),
+    ...installments,
+  ];
+  writeDb(db);
+  return { ...loan, installments };
+}
+
+export function localUpdateEmployeeLoanAndInstallment(params: {
+  loanId: string;
+  loanPatch: Partial<EmployeeLoan>;
+  installmentId: string;
+  installmentPatch: Partial<EmployeeLoanInstallment>;
+}): EmployeeLoanWithInstallments | null {
+  const db = readDb();
+  const now = new Date().toISOString();
+  const loans = db.employee_loans ?? [];
+  const lIdx = loans.findIndex((l) => l.id === params.loanId);
+  if (lIdx === -1) return null;
+  loans[lIdx] = { ...loans[lIdx], ...params.loanPatch, updated_at: now };
+
+  const insts = db.employee_loan_installments ?? [];
+  const iIdx = insts.findIndex((i) => i.id === params.installmentId);
+  if (iIdx >= 0) {
+    insts[iIdx] = { ...insts[iIdx], ...params.installmentPatch };
+  }
+  db.employee_loans = loans;
+  db.employee_loan_installments = insts;
+  writeDb(db);
+  return {
+    ...loans[lIdx],
+    installments: insts
+      .filter((i) => i.loan_id === params.loanId)
+      .sort((a, b) => a.installment_no - b.installment_no),
+  };
+}
+
+export function localDeleteEmployeeLoan(loanId: string) {
+  const db = readDb();
+  const loan = (db.employee_loans ?? []).find((l) => l.id === loanId);
+  const instTxIds = new Set(
+    (db.employee_loan_installments ?? [])
+      .filter((i) => i.loan_id === loanId && i.cash_transaction_id)
+      .map((i) => i.cash_transaction_id!)
+  );
+  if (loan?.cash_transaction_id) instTxIds.add(loan.cash_transaction_id);
+
+  db.employee_loans = (db.employee_loans ?? []).filter((l) => l.id !== loanId);
+  db.employee_loan_installments = (db.employee_loan_installments ?? []).filter(
+    (i) => i.loan_id !== loanId
+  );
+  if (instTxIds.size > 0) {
+    db.cash_transactions = (db.cash_transactions ?? []).filter(
+      (t) => !instTxIds.has(t.id)
+    );
+  }
+  writeDb(db);
 }
