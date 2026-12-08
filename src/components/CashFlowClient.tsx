@@ -138,7 +138,8 @@ export function CashFlowClient({
     useState<CashflowRecurringRule[]>(initialRecurringRules);
   const [periodLocks, setPeriodLocks] =
     useState<CashflowPeriodLock[]>(initialPeriodLocks);
-  const [auditLogs] = useState<CashflowAuditLog[]>(initialAuditLogs);
+  const [auditLogs, setAuditLogs] =
+    useState<CashflowAuditLog[]>(initialAuditLogs);
 
   // Filters for Transactions
   const [search, setSearch] = useState("");
@@ -359,7 +360,6 @@ export function CashFlowClient({
     if (!recAccountId) setRecAccountId(saved.id);
     setShowAccModal(false);
     notify("Akun kas disimpan.");
-    router.refresh();
   }
 
   async function handleSaveTx(e: React.FormEvent) {
@@ -402,9 +402,11 @@ export function CashFlowClient({
         ? prev.map((t) => (t.id === saved.id ? saved : t))
         : [saved, ...prev]
     );
+    if (res.auditLog) {
+      setAuditLogs((prev) => [res.auditLog!, ...prev]);
+    }
     setShowTxModal(false);
     notify("Transaksi cash flow disimpan.");
-    router.refresh();
   }
 
   async function handleDeleteTx(id: string) {
@@ -418,7 +420,6 @@ export function CashFlowClient({
     }
     setTransactions((prev) => prev.filter((t) => t.id !== id));
     notify("Transaksi dihapus.");
-    router.refresh();
   }
 
   async function handleSaveTransfer(e: React.FormEvent) {
@@ -441,7 +442,6 @@ export function CashFlowClient({
     setTransfers((prev) => [res.transfer!, ...prev]);
     setShowTransferModal(false);
     notify("Transfer / Replenishment dicatat.");
-    router.refresh();
   }
 
   async function handleDeleteTransfer(id: string) {
@@ -453,7 +453,6 @@ export function CashFlowClient({
     }
     setTransfers((prev) => prev.filter((t) => t.id !== id));
     notify("Transfer dihapus.");
-    router.refresh();
   }
 
   async function handleSaveInvoice(e: React.FormEvent) {

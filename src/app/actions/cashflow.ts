@@ -352,7 +352,11 @@ export async function deleteCashTransferAction(
 
 export async function upsertCashTransactionAction(
   input: z.input<typeof txSchema>
-): Promise<{ transaction?: CashTransaction; error?: string }> {
+): Promise<{
+  transaction?: CashTransaction;
+  auditLog?: CashflowAuditLog;
+  error?: string;
+}> {
   try {
     const { user, workspace } = await requireWorkspace();
     const parsed = txSchema.safeParse(input);
@@ -360,24 +364,27 @@ export async function upsertCashTransactionAction(
       return { error: parsed.error.issues[0]?.message || "Input transaksi tidak valid." };
     }
     const d = parsed.data;
-    const lockErr = await assertPeriodUnlocked(workspace.id, d.tx_date);
-    if (lockErr) return { error: lockErr };
 
-    // Enforce petty cash max_tx_limit if applicable
     let account: CashAccount | undefined;
     if (isLocalDevMode()) {
+      const lockErr = await assertPeriodUnlocked(workspace.id, d.tx_date);
+      if (lockErr) return { error: lockErr };
       account = localGetCashflowBundle(workspace.id).accounts.find(
         (a) => a.id === d.account_id
       );
     } else {
       const supabase = await createClient();
-      const { data: accData } = await supabase
-        .from("cash_accounts")
-        .select("*")
-        .eq("id", d.account_id)
-        .eq("workspace_id", workspace.id)
-        .maybeSingle();
-      account = accData as CashAccount | undefined;
+      const [lockErr, accRes] = await Promise.all([
+        assertPeriodUnlocked(workspace.id, d.tx_date),
+        supabase
+          .from("cash_accounts")
+          .select("id, account_type, max_tx_limit")
+          .eq("id", d.account_id)
+          .eq("workspace_id", workspace.id)
+          .maybeSingle(),
+      ]);
+      if (lockErr) return { error: lockErr };
+      account = accRes.data as CashAccount | undefined;
     }
 
     if (!account) return { error: "Akun kas tidak ditemukan." };
@@ -410,7 +417,7 @@ export async function upsertCashTransactionAction(
 
     if (isLocalDevMode()) {
       const saved = localUpsertCashTransaction({ id: d.id ?? null, ...payload });
-      await writeAudit({
+      const auditLog = localAppendCashflowAuditLog({
         workspace_id: workspace.id,
         entity_type: "TRANSACTION",
         entity_id: saved.id,
@@ -419,7 +426,7 @@ export async function upsertCashTransactionAction(
         summary: `${d.direction} Rp ${d.amount} — ${d.description}`,
       });
       revalidatePath("/cash-flow");
-      return { transaction: saved };
+      return { transaction: saved, auditLog };
     }
 
     const supabase = await createClient();
@@ -435,16 +442,23 @@ export async function upsertCashTransactionAction(
     const { data, error } = await q;
     if (error || !data) return { error: error?.message || "Gagal menyimpan transaksi." };
     const saved = data as CashTransaction;
-    await writeAudit({
-      workspace_id: workspace.id,
-      entity_type: "TRANSACTION",
-      entity_id: saved.id,
-      action: d.id ? "UPDATE" : "CREATE",
-      actor_email: user.email ?? null,
-      summary: `${d.direction} Rp ${d.amount} — ${d.description}`,
-    });
+    const { data: logRow } = await supabase
+      .from("cashflow_audit_logs")
+      .insert({
+        workspace_id: workspace.id,
+        entity_type: "TRANSACTION",
+        entity_id: saved.id,
+        action: d.id ? "UPDATE" : "CREATE",
+        actor_email: user.email ?? null,
+        summary: `${d.direction} Rp ${d.amount} — ${d.description}`,
+      })
+      .select("*")
+      .single();
     revalidatePath("/cash-flow");
-    return { transaction: saved };
+    return {
+      transaction: saved,
+      auditLog: (logRow as CashflowAuditLog | null) ?? undefined,
+    };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Gagal menyimpan transaksi." };
   }
